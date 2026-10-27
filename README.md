@@ -223,8 +223,11 @@ flowchart LR
 - Add workspace uses the in-app directory browser; no native dialog
   appears on the host display
 - A minimizable **Task cockpit** appears on phone-width viewports (≤720 CSS px)
-  or remote hostnames. Phones get a full-width bottom panel; wider remote windows
-  get a compact right-side panel. Colors follow the Harness light/dark theme.
+  or remote hostnames. On phones it opens a full-width bottom panel, and while the
+  Harness sidebar is open the entry shrinks to a small corner square (pending count,
+  connection dot in the corner) so it does not cover the sidebar's collapse button;
+  wider remote windows get a compact right-side panel. Colors follow the Harness
+  light/dark theme.
 - **Needs you** lists the highest-priority interaction per session: tool approval,
   questions, or plan review. Choose any pending item, return to the inbox, or
   minimize without cancelling. Drafts survive switching/minimizing within the

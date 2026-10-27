@@ -44,6 +44,16 @@
 .root button { touch-action: manipulation; }
 .root button:focus-visible, .panel:focus-visible { outline: 2px solid var(--dsw-alias-interactive-primary); outline-offset: 2px; }
 @media (hover: hover) { .row:hover, .textButton:not(:disabled):hover, .launcher:hover { background: var(--dsw-alias-interactive-bg-hover, var(--dsw-alias-bg-layer-2)); } }
+/* Phone with the Harness sidebar open: shrink to a neutral corner square so the pill does not cover
+ * the sidebar's collapse button; the channel dot moves to the square's corner. The AppFrame marks
+ * itself data-sidebar-collapsed when closed, with [data-shell-overlay] as a direct child; without
+ * that structure the pill stays as it is. */
+@media (max-width: 639px) {
+  :global(:not([data-sidebar-collapsed]) > [data-shell-overlay]) .launcher { justify-content: center; gap: 0; width: 44px; height: 44px; padding: 0; }
+  :global(:not([data-sidebar-collapsed]) > [data-shell-overlay]) .launcher > .launcherTitle { display: none; }
+  :global(:not([data-sidebar-collapsed]) > [data-shell-overlay]) .launcher > .indicator { position: absolute; top: 5px; right: 5px; }
+  :global(:not([data-sidebar-collapsed]) > [data-shell-overlay]) .launcher > .count { min-width: 0; padding: 0; border: 0; font-size: 14px; font-weight: 700; }
+}
 @media (min-width: 640px) { .panel { left: auto; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 420px; max-width: calc(100% - 32px); max-height: calc(100% - 32px); border-radius: 16px; } }
 @media (min-width: 1024px) { .panel { width: 440px; } }
 @media (max-height: 540px) { .panel { height: calc(100% - 24px); max-height: calc(100% - 24px); padding-top: 8px; } .summary { display: none; } .hint { margin-bottom: 4px; } .header h2 { font-size: 17px; } }

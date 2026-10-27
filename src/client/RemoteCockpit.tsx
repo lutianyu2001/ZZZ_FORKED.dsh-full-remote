@@ -149,7 +149,7 @@ export function RemoteCockpit({ state, connection, t, canOpenSession = true, ope
       aria-label={t('cockpit.launch', { count: items.length })} aria-expanded={expanded} aria-controls={id}
       onClick={() => { setExpanded(true) }}>
       <span className={css.indicator} data-state={channel.state} aria-hidden="true" />
-      <span>{t('cockpit.title')}</span><span className={css.count} aria-live="polite">{items.length}</span>
+      <span className={css.launcherTitle}>{t('cockpit.title')}</span><span className={css.count} aria-live="polite">{items.length}</span>
     </button>
     <div className={css.backdrop} hidden={!expanded} aria-hidden="true" onClick={minimize} />
     <section ref={panelRef} tabIndex={-1} data-detail={activeItem !== undefined && tab === 'pending'} id={id} hidden={!expanded} className={css.panel} role="dialog"
