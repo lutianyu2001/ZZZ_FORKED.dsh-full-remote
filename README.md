@@ -305,6 +305,10 @@ the devices, is kept:
 dsh plugin --profile web remove dsh-full-remote
 ```
 
+The plugin's row in the composition has the id `full-remote`. Settings written
+for that package under `- id: reverse-proxy` in the profile's `cordis.patch.yml`
+take the new id.
+
 1. Open `http://127.0.0.1:3080`.
 2. Open **Settings → Reverse proxy** (last entry in the left navigation).
 3. Press **Start proxy** and copy the local target.
@@ -423,7 +427,7 @@ itself, and the first-visit approval wait page.
 Common options:
 
 ```yaml
-- id: reverse-proxy
+- id: full-remote
   name: dsh-full-remote
   config:
     listenHost: 127.0.0.1

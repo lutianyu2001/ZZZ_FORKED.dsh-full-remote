@@ -1,5 +1,5 @@
 /**
- * dsh-full-remote host entry (plugin id `reverse-proxy` is frozen).
+ * dsh-full-remote host entry (plugin id `full-remote`, as the patch manifest's row).
  *
  * Composes three jobs behind one plugin row:
  *  - Config schema (Schemastery): every tunable, validated loudly at load.
@@ -46,7 +46,7 @@ import {
   startBrowsePin,
 } from './directory-picker.ts'
 
-export const name = 'reverse-proxy'
+export const name = 'full-remote'
 export const inject = ['webServer', 'connection']
 
 export { Config }
@@ -727,5 +727,5 @@ export function apply(ctx: RuntimeContext, config: RuntimeConfig) {
       await browsePin.dispose()
       await runtime.dispose()
     }
-  }, 'reverse-proxy')
+  }, 'full-remote')
 }

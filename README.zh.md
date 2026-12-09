@@ -181,6 +181,9 @@ npm 上的包名是 `@tianyulu/dsh-full-remote`。如果 profile 里装着上游
 dsh plugin --profile web remove dsh-full-remote
 ```
 
+插件在组合里的那一行 id 是 `full-remote`。在 profile 的 `cordis.patch.yml` 里为上游的包写在
+`- id: reverse-proxy` 下的配置，要把 id 改成这个。
+
 1. 打开 `http://127.0.0.1:3080`。
 2. 打开 **设置 → 反向代理**（左侧导航最后一项）。
 3. 点击 **启动代理**，复制本地目标地址。
@@ -278,7 +281,7 @@ dsh plugin --profile web add @tianyulu/dsh-full-remote@latest
 ## 常用配置
 
 ```yaml
-- id: reverse-proxy
+- id: full-remote
   name: dsh-full-remote
   config:
     listenHost: 127.0.0.1

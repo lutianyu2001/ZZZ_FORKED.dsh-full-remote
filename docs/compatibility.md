@@ -69,7 +69,7 @@ anything from it.
 Install the normal Harness web bundle first, then this plugin. The shipped
 `cordis.patch.yml` is applied as a later layer and:
 
-- inserts the `reverse-proxy` host row;
+- inserts the `full-remote` host row;
 - conditionally disables the adaptive `directory-picker` row;
 - pins Harness's in-app directory browser at runtime when the official
   `directory-picker-browse` / `ui-directory-picker-browse` rows are not

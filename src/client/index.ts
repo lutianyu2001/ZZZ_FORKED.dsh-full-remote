@@ -136,7 +136,7 @@ export function apply(ctx: Context): void {
   ctx.effect(() => () => cockpit.dispose())
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
-    id: 'reverse-proxy',
+    id: 'full-remote',
     order: 30,
     label: () => t('action.label'),
     inject: () => ({ api, t, language, cockpit }),

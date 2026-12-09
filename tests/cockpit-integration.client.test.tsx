@@ -101,7 +101,7 @@ describe('real Cordis cockpit registration', () => {
       scope.provide('uiSession', domain.uiSession)
     } })
     const fiber = await ctx.plugin(plugin)
-    expect(slots.entries('settings.section').map(entry => entry.options.id)).toContain('reverse-proxy')
+    expect(slots.entries('settings.section').map(entry => entry.options.id)).toContain('full-remote')
     expect(slots.entries('shell.overlay')).toHaveLength(0)
     expect(domain.list.listeners.size).toBe(0)
     await ctx.plugin({ apply: (scope: Context) => { scope.provide('connection', domain.connection) } })

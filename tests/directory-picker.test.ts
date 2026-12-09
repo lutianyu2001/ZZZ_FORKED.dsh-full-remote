@@ -14,7 +14,7 @@ describe('browse directory-picker pin decision', () => {
   it('pins when the official browse rows are absent', () => {
     assert.equal(shouldPinBrowseDirectoryPicker({
       nativeOptOut: false,
-      existingIds: ['directory-picker', 'reverse-proxy'],
+      existingIds: ['directory-picker', 'full-remote'],
     }), true)
   })
 
@@ -81,7 +81,7 @@ describe('optional loader lookup', () => {
   })
 
   it('returns the loader when create() exists', () => {
-    const loader = { store: { 'reverse-proxy': {} }, create: async () => 'x' }
+    const loader = { store: { 'full-remote': {} }, create: async () => 'x' }
     assert.equal(getOptionalLoader({ get: () => loader }), loader)
   })
 })

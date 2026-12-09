@@ -116,7 +116,7 @@ async function main() {
   // the opt-in explicit in the isolated smoke home rather than weakening the
   // plugin's shipped patch or silently relying on a default.
   await writeFile(join(process.env.DSH_HOME, 'cordis.patch.yml'), [
-    '- id: reverse-proxy',
+    '- id: full-remote',
     '  config:',
     '    allowTokenRead: true',
     '',

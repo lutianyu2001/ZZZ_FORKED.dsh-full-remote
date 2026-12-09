@@ -59,8 +59,8 @@ for (const id of ['directory-picker-browse', 'ui-directory-picker-browse']) {
     throw new Error(`${id} must not be inserted by this bundle; pin browse at runtime instead`)
   }
 }
-if (!pluginRows.some(item => item.id === 'reverse-proxy' && item.indent > 0)) {
-  throw new Error('missing reverse-proxy insert')
+if (!pluginRows.some(item => item.id === 'full-remote' && item.indent > 0)) {
+  throw new Error('missing full-remote insert')
 }
 
 let baseIds
