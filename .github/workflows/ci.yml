@@ -23,7 +23,7 @@ permissions:
 
 env:
   # The Harness needs Node 24.9.0 or later, and the plugin runs only inside it.
-  NODE_VERSION: 24.14.1
+  NODE_VERSION: 24.24.0
 
 jobs:
   check:
