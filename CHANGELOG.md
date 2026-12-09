@@ -3,6 +3,13 @@
 All notable changes to dsh-full-remote (formerly dsh-reverse-proxy) are
 documented in this file.
 
+## Unreleased
+
+### Changed
+
+- From this version on, every npm version is published through trusted
+  publishing.
+
 ## 0.6.0 (2026-12-09)
 
 ### Changed

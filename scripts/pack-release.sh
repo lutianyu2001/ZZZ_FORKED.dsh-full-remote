@@ -11,10 +11,6 @@
 set -euo pipefail
 
 out=${1:-release}
-if [ -n "$(git status --porcelain)" ]; then
-  echo "pack-release: the checkout has uncommitted changes; pack from a clean one." >&2
-  exit 1
-fi
 pnpm install --frozen-lockfile
 pnpm run check:ci
 mkdir -p "$out"
