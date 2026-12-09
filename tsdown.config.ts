@@ -3,7 +3,7 @@ import { basename, dirname, resolve } from 'node:path'
 import { transform } from 'lightningcss'
 import { defineConfig } from 'tsdown'
 
-const ID = 'dsh-full-remote'
+const ID = '@tianyulu/dsh-full-remote'
 const CSS_PREFIX = '\0dsh-full-remote-css:'
 const CSS_SUFFIX = '.mjs'
 const EXTERNALS = [
