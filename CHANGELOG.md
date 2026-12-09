@@ -17,6 +17,14 @@ documented in this file.
   handle, `sessions` / `uiSession`, `settings.section`, `shell.overlay` and the
   Host `webServer` / `connection` seams are unchanged.
 
+### Added
+
+- **Optional Task cockpit launcher.** Settings → Reverse proxy ends with a
+  per-browser switch that hides the cockpit launcher and its panel for that
+  browser; a phone that never touched it keeps its cockpit. Hiding it also
+  hides that page's confirmation sheet — approvals still appear in the
+  conversation.
+
 ### Fixed
 
 - `scripts/smoke.mjs` waited for `/` before probing the control surface, but the
