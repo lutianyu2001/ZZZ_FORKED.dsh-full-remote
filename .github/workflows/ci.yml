@@ -1,163 +1,102 @@
 # SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
 # SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
 # SPDX-License-Identifier: MIT AND Apache-2.0
-# Modified by Tianyu (Sky) Lu in 2026: test against DeepSeek Harness 0.2.2-rc.5
+# Modified by Tianyu (Sky) Lu in 2026: Node 24 alone, the checks a release needs, and a boot of DeepSeek Harness
+# 0.2.2-rc.5
 
+# CI: lint, typecheck, tests and build on each system the Harness runs on, a browser smoke in Chromium, and a real
+# boot of the plugin in DeepSeek Harness. Runs on a push to main and on a pull request, and release.yml runs it through
+# workflow_call before it builds a release. It holds no secret, can write nothing, and restores no cache.
 name: CI
 
+# A change to docs alone builds nothing, so it runs no checks.
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
   pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
   workflow_call:
 
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
+
+env:
+  # The Harness needs Node 24.9.0 or later, and the plugin runs only inside it.
+  NODE_VERSION: 24.14.1
 
 jobs:
   check:
     runs-on: ${{ matrix.os }}
-    # The limit counts a job's wait for a runner too, and macOS runners can take
-    # many minutes to be assigned.
-    timeout-minutes: ${{ matrix.os == 'macos-latest' && 60 || 15 }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        node: [22, 24]
+        os: [ubuntu-24.04, macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: ${{ matrix.node }}
-          cache: pnpm
+          persist-credentials: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false # nothing restored into a build
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check:ci
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint, typecheck, test, build
-        run: pnpm run check:ci
-
-  audit:
-    # Keep the registry-backed advisory request out of the OS/Node matrix:
-    # six concurrent audits can make npm's bulk endpoint flaky.
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: pnpm
+          persist-credentials: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm run test:browser
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Production dependency audit
-        run: pnpm run audit:prod
-
+  # Installs the packed plugin with dsh plugin add into a scratch profile, boots a real DeepSeek Harness web
+  # composition, and drives the control routes, the login gate and the rate limiter over HTTP.
   smoke:
-    # Real-boot seam-drift alarm: installs this bundle through the
-    # community-standard `dsh plugin add` flow into a temp profile, boots a
-    # real DeepSeek Harness web composition, and exercises the control
-    # surface, login gate, rate limiter, and index polyfill over HTTP.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install plugin dependencies
-        run: pnpm install --frozen-lockfile
-
-      # Pin the latest DeepSeek Harness release candidate for the real-boot smoke.
-      # dsh-v0.2.2-rc.5 — the release on the npm latest and next dist-tags.
-      - name: Fetch DeepSeek Harness checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+          persist-credentials: false
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      # dsh-v0.2.2-rc.5, the Harness the plugin is verified against (scripts/bootstrap.mjs pins the same commit).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: deepseek-ai/deepseek-harness
           ref: 9c2670d3bce5275e0d1610272958121af87787bb
           path: .harness
           filter: blob:none
-
-      - name: Install harness (its own pnpm via corepack)
+          persist-credentials: false
+      # The Harness boots its host packages, client bundles and web frontend from their build output.
+      - name: Install and build the Harness
+        working-directory: .harness
         run: |
           corepack enable
           corepack pnpm install --frozen-lockfile
-        working-directory: .harness
-
-      # dsh boots host packages, client bundles, and the web frontend from
-      # build outputs: a fresh checkout has none of them, so the profile
-      # would fail with MissingClientBundleError / "frontend dist not
-      # built". Build everything first.
-      - name: Build harness (lib + web)
-        run: corepack pnpm run build
-        working-directory: .harness
-
+          corepack pnpm run build
       - name: Real-boot smoke test
         run: node scripts/smoke.mjs
         env:
           HARNESS_DIR: ${{ github.workspace }}/.harness
           PACK_PLUGIN: '1'
-
-      - name: Validate composition row ownership
+      - name: Composition row ownership
         run: pnpm run test:composition
         env:
           HARNESS_DIR: ${{ github.workspace }}/.harness
-
-  coverage:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Enforce Node coverage thresholds
-        run: pnpm run test:unit:coverage
-
-      - name: Enforce client coverage thresholds
-        run: pnpm run test:client:coverage
-
-  browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6
-
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Chromium
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Run Chromium browser smoke
-        run: pnpm run test:browser

@@ -239,7 +239,7 @@ and repeatable checks.
 
 ## Prerequisites
 
-- Node.js `^22.19.0 || >=24`
+- Node.js `>=24.9.0`
 - A DeepSeek Harness **web** profile running **0.2** (`0.2.2-rc.5`, the npm
   `latest` and `next` dist-tags).
   The plugin depends on the `webServer` and Host `connection` services plus the

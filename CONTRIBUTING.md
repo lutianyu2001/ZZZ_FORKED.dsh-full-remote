@@ -29,11 +29,11 @@ pnpm run test:composition     # patch-row collision check; set HARNESS_DIR for a
 Host sources are fully type-annotated and compiled with `noImplicitAny`
 enabled. Keep new parameters and fields typed rather than adding `any`.
 
-CI runs `pnpm run check:ci` on every push and pull request across Node 22/24
-and Ubuntu/macOS/Windows, plus coverage, Chromium, composition, and a
+CI runs `pnpm run check:ci` on every push and pull request on Node 24 and
+Ubuntu/macOS/Windows, plus the Chromium smoke, the composition check, and a
 real-boot smoke job (`scripts/smoke.mjs`) that installs the packed npm
 tarball through `dsh plugin add` and exercises it against a live Harness
-composition.
+composition. A release runs the same CI before it publishes.
 
 ## Tests
 
