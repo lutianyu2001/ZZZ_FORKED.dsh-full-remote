@@ -35,6 +35,13 @@ Web UI. Please take security issues seriously.
 - Remote browsers exchange the token for an HttpOnly, SameSite session cookie
   carrying a per-device secret; only its hash is stored, so one kicked device
   cannot affect any other.
+- A device whose user ticks **Remember this device** holds a second per-device
+  secret, the remember credential, in an HttpOnly, SameSite cookie sent only to
+  the gate's own routes; only its hash is stored. It starts a new session for
+  that same device when the old one has ended, and dies with the device: on
+  revocation, sign-out, token rotation, or after `rememberMaxAgeSeconds` without
+  activity (`0` keeps it until one of the others happens). The access token is
+  never stored in the browser.
 - Optional approval mode holds new devices on a waiting page until the local
   panel approves or rejects them.
 - Control routes (`/dsh-reverse-proxy/*`) are loopback-only and never

@@ -387,6 +387,34 @@ describe('remote settings section', () => {
     expect(await screen.findByText('已踢出该设备。')).toBeTruthy()
   })
 
+  it('marks only the devices that asked to be remembered', async () => {
+    const now = Date.now()
+    const base = { status: 'active' as const, createdAt: now, lastSeenAt: now }
+    const service = api({
+      sessions: vi.fn().mockResolvedValue([
+        { ...base, id: 's1', label: 'Safari on iOS', remembered: true as const },
+        { ...base, id: 's2', label: 'Chrome on macOS' },
+      ]),
+    })
+    render(<RemoteSection {...sectionProps(service)} />)
+    expect(await screen.findByText('Safari on iOS')).toBeTruthy()
+    const badges = screen.getAllByText('已记住')
+    expect(badges).toHaveLength(1)
+    expect(badges[0].closest('li')?.textContent).toContain('Safari on iOS')
+  })
+
+  it('warns about the browser cookie limit only when remembered devices never expire', async () => {
+    const forever = api({ status: vi.fn().mockResolvedValue({ ...stopped, rememberForever: true }) })
+    const first = render(<RemoteSection {...sectionProps(forever)} />)
+    expect(await screen.findByText(/最长 400 天/)).toBeTruthy()
+    first.unmount()
+
+    const windowed = api()
+    render(<RemoteSection {...sectionProps(windowed)} />)
+    await waitFor(() => expect(windowed.status).toHaveBeenCalled())
+    expect(screen.queryByText(/最长 400 天/)).toBeNull()
+  })
+
   it('renames a device from an inline field, not a prompt', async () => {
     const now = Date.now()
     const device = {

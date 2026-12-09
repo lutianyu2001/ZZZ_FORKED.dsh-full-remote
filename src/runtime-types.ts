@@ -11,6 +11,7 @@ export interface RuntimeStatus {
   reachables: string[]
   wildcard: boolean
   approvalMode: boolean
+  rememberForever: boolean
   tls: boolean
   auditLog: boolean
   trustForwardedFor: boolean

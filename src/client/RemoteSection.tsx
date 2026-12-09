@@ -795,6 +795,7 @@ export function RemoteSection({ api, t, language, cockpit }: RemoteSectionProps)
       <DevicesSection
         sessions={sessions}
         approvalMode={status?.approvalMode === true}
+        rememberForever={status?.rememberForever === true}
         busy={busy}
         t={t}
         onKick={id => { void kick(id) }}

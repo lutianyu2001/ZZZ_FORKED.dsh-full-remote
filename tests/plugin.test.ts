@@ -1295,6 +1295,152 @@ describe('device sessions', () => {
     assert.equal(afterKick.headers.location, '/_dsh_reverse_proxy/login')
   })
 
+  describe('remembered devices', () => {
+    const LOGIN = '/_dsh_reverse_proxy/login'
+    const cookiesOf = (response: HttpResponse) => (response.headers['set-cookie'] ?? []).map(line => line.split(';', 1)[0])
+    const rememberLogin = (port: number, extra = '&remember=1', headers: Record<string, string> = {}) => http({
+      port,
+      path: LOGIN,
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', ...headers },
+      body: `token=correct-token${extra}`,
+    })
+
+    it('offers the checkbox and never puts a script or the token into the login page', async () => {
+      const { proxy } = await proxyWith()
+      const page = await http({ port: proxy.port, path: LOGIN })
+      assert.match(page.body, /<input name="remember" type="checkbox" value="1">/)
+      assert.doesNotMatch(page.body, /<script|localStorage|correct-token/)
+    })
+
+    it('gives a device that asks for it a credential of its own, scoped to the gate', async () => {
+      const { proxy, sessionStore } = await proxyWith()
+      const plain = await login(proxy.port)
+      assert.equal(plain.headers['set-cookie']!.length, 1)
+
+      const remembered = await rememberLogin(proxy.port)
+      assert.equal(remembered.status, 303)
+      const [, rememberLine] = remembered.headers['set-cookie']!
+      assert.match(rememberLine, /^session_remember=[^;]+; Path=\/_dsh_reverse_proxy; HttpOnly; SameSite=Strict; Max-Age=10368000$/)
+      assert.doesNotMatch(rememberLine, /correct-token/)
+      assert.deepEqual(sessionStore.list().map(device => 'remembered' in device), [true, false])
+    })
+
+    it('signs a remembered device in again as the same device once its session ended', async () => {
+      let at = 1_000_000
+      const { proxy, sessionStore } = await proxyWith({ maxAgeSeconds: 60, now: () => at })
+      const first = await rememberLogin(proxy.port)
+      const [session, remember] = cookiesOf(first)
+      const deviceId = sessionStore.list()[0].id
+
+      // While the session is good, opening the login page shows the form and renews nothing.
+      const early = await http({ port: proxy.port, path: LOGIN, headers: { cookie: `${session}; ${remember}` } })
+      assert.equal(early.status, 200)
+      assert.equal(early.headers['set-cookie'], undefined)
+
+      at += 61_000
+      const expired = await http({ port: proxy.port, headers: { cookie: session } })
+      assert.equal(expired.headers.location, LOGIN)
+      const renewed = await http({ port: proxy.port, path: LOGIN, headers: { cookie: `${session}; ${remember}` } })
+      assert.equal(renewed.status, 303)
+      assert.equal(renewed.headers.location, '/')
+      const [nextSession, nextRemember] = cookiesOf(renewed)
+      assert.notEqual(nextSession, session)
+      assert.equal(nextRemember, remember)
+      assert.equal((await http({ port: proxy.port, headers: { cookie: nextSession } })).status, 200)
+      assert.equal((await http({ port: proxy.port, headers: { cookie: session } })).status, 303)
+      assert.deepEqual(sessionStore.list().map(device => device.id), [deviceId])
+    })
+
+    it('stops at the login form when the renewed session cookie does not stick', async () => {
+      let at = 1_000_000
+      const { proxy } = await proxyWith({ maxAgeSeconds: 60, now: () => at })
+      const [, remember] = cookiesOf(await rememberLogin(proxy.port))
+      at += 61_000
+      assert.equal((await http({ port: proxy.port, path: LOGIN, headers: { cookie: remember } })).status, 303)
+      const again = await http({ port: proxy.port, path: LOGIN, headers: { cookie: remember } })
+      assert.equal(again.status, 200)
+      assert.equal(again.headers['set-cookie'], undefined)
+      at += 31_000
+      assert.equal((await http({ port: proxy.port, path: LOGIN, headers: { cookie: remember } })).status, 303)
+    })
+
+    it('locks a revoked device out and takes its credential back', async () => {
+      let at = 1_000_000
+      const { proxy, sessionStore } = await proxyWith({ maxAgeSeconds: 60, now: () => at })
+      const [session, remember] = cookiesOf(await rememberLogin(proxy.port))
+      assert.equal(sessionStore.revoke(sessionStore.list()[0].id), true)
+      for (const wait of [0, 61_000]) {
+        at += wait
+        const refused = await http({ port: proxy.port, path: LOGIN, headers: { cookie: `${session}; ${remember}` } })
+        assert.equal(refused.status, 200)
+        assert.match(refused.headers['set-cookie']![0], /^session_remember=; Path=\/_dsh_reverse_proxy; .*Max-Age=0$/)
+      }
+      assert.equal(sessionStore.list().length, 0)
+    })
+
+    it('forgets the device on sign-out, even when only the remember credential is left', async () => {
+      let at = 1_000_000
+      const { proxy, sessionStore } = await proxyWith({ maxAgeSeconds: 60, now: () => at })
+      const [session, remember] = cookiesOf(await rememberLogin(proxy.port))
+      at += 61_000
+      const out = await http({
+        port: proxy.port,
+        path: '/_dsh_reverse_proxy/logout',
+        method: 'POST',
+        headers: { cookie: `${session}; ${remember}` },
+      })
+      assert.equal(out.status, 303)
+      assert.deepEqual(cookiesOf(out), ['session=', 'session_remember='])
+      const back = await http({ port: proxy.port, path: LOGIN, headers: { cookie: remember } })
+      assert.equal(back.status, 200)
+      assert.equal(sessionStore.list().length, 0)
+    })
+
+    it('lets a manual login without the box end being remembered', async () => {
+      const { proxy, sessionStore } = await proxyWith()
+      const [, remember] = cookiesOf(await rememberLogin(proxy.port))
+      const manual = await rememberLogin(proxy.port, '', { cookie: remember })
+      assert.deepEqual(cookiesOf(manual).map(cookie => cookie.split('=')[0]), ['session', 'session_remember'])
+      assert.match(manual.headers['set-cookie']![1], /Max-Age=0$/)
+      assert.equal(sessionStore.list().some(device => 'remembered' in device), false)
+    })
+
+    it('keeps an approved device approved across renewals and never renews a pending one', async () => {
+      let at = 1_000_000
+      const { proxy, sessionStore } = await proxyWith({ approvalRequired: true, maxAgeSeconds: 60, now: () => at })
+      const [, remember] = cookiesOf(await rememberLogin(proxy.port))
+      const pending = await http({ port: proxy.port, path: LOGIN, headers: { cookie: remember } })
+      assert.equal(pending.status, 200)
+
+      const [, approvedRemember] = cookiesOf(await rememberLogin(proxy.port))
+      for (const device of sessionStore.list()) sessionStore.approve(device.id)
+      at += 61_000
+      const renewed = await http({ port: proxy.port, path: LOGIN, headers: { cookie: approvedRemember } })
+      assert.equal(renewed.status, 303)
+      assert.equal(renewed.headers.location, '/')
+      assert.equal((await http({ port: proxy.port, headers: { cookie: cookiesOf(renewed)[0] } })).status, 200)
+    })
+
+    it('hides the checkbox and refuses credentials when remembering is turned off', async () => {
+      const sessionStore = createSessionStore({ maxAgeSeconds: 60 })
+      const issued = sessionStore.login({ userAgent: 'Chrome/126', remember: true })
+      const { proxy } = await proxyWith({}, { sessionStore, rememberDevices: false })
+      const remember = `session_remember=${encodeSessionCookie(issued.id, issued.remember!)}`
+      const page = await http({ port: proxy.port, path: LOGIN, headers: { cookie: remember } })
+      assert.equal(page.status, 200)
+      assert.doesNotMatch(page.body, /name="remember"/)
+      const ignored = await rememberLogin(proxy.port)
+      assert.equal(ignored.headers['set-cookie']!.length, 1)
+    })
+
+    it('sets the longest cookie a browser keeps when devices are never forgotten', async () => {
+      const { proxy } = await proxyWith({ rememberMaxAgeSeconds: 0 }, { rememberMaxAgeSeconds: 0 })
+      const remembered = await rememberLogin(proxy.port)
+      assert.match(remembered.headers['set-cookie']![1], /Max-Age=34560000$/)
+    })
+  })
+
   it('holds new devices on the wait page until approved, then admits them', async () => {
     const { proxy, sessionStore } = await proxyWith({ approvalRequired: true })
     const loginRes = await login(proxy.port, 'correct-token', { 'user-agent': 'Mozilla/5.0 (Macintosh) Chrome/126' })

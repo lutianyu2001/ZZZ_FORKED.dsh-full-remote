@@ -23,6 +23,8 @@ export type ProxyStatus = {
   reachables?: string[]
   wildcard?: boolean
   approvalMode?: boolean
+  /** Remembered devices are never forgotten by the gate (rememberMaxAgeSeconds is 0). */
+  rememberForever?: boolean
   tls?: boolean
   auditLog?: boolean
   trustForwardedFor?: boolean
@@ -42,6 +44,8 @@ export type SessionInfo = {
   createdIp?: string
   /** Remote IP of the most recent validated request. */
   lastSeenIp?: string
+  /** The device asked to be remembered: it signs in again by itself when its session ends. */
+  remembered?: true
 }
 
 export type FenceCheck = {

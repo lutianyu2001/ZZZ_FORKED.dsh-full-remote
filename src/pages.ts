@@ -66,7 +66,7 @@ const CARD_CSS = `
     .kicker{color:#8b95a3}p{color:#aeb6c2}
   }`
 
-const LOGIN_EXTRA_CSS = `label{display:block;font-size:13px;font-weight:600;margin:22px 0 8px}input,button{box-sizing:border-box;width:100%;min-height:48px;border-radius:12px;font:inherit}input{padding:0 14px;border:1px solid #c8ced7;background:transparent;color:inherit}button{margin-top:14px;border:0;background:#111;color:#fff;font-weight:650;cursor:pointer}button.secondary{background:transparent;color:#3d4652;border:1px solid #c8ced7}@media(prefers-color-scheme:dark){input{border-color:#4b535e}button{background:#f7f8fa;color:#111}button.secondary{background:transparent;color:#c9d1dc;border-color:#4b535e}}@media(prefers-reduced-motion:no-preference){button{transition:transform .15s ease}button:active{transform:scale(.98)}}`
+const LOGIN_EXTRA_CSS = `label{display:block;font-size:13px;font-weight:600;margin:22px 0 8px}input,button{box-sizing:border-box;width:100%;min-height:48px;border-radius:12px;font:inherit}input{padding:0 14px;border:1px solid #c8ced7;background:transparent;color:inherit}button{margin-top:14px;border:0;background:#111;color:#fff;font-weight:650;cursor:pointer}button.secondary{background:transparent;color:#3d4652;border:1px solid #c8ced7}label.remember{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-weight:500}label.remember input{width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:#111}@media(prefers-color-scheme:dark){label.remember input{accent-color:#f7f8fa}input{border-color:#4b535e}button{background:#f7f8fa;color:#111}button.secondary{background:transparent;color:#c9d1dc;border-color:#4b535e}}@media(prefers-reduced-motion:no-preference){button{transition:transform .15s ease}button:active{transform:scale(.98)}}`
 
 const WAIT_EXTRA_CSS = `.device{font-size:13px;color:#8a93a0;margin-top:14px}.spinner{width:18px;height:18px;border:2px solid #c8ced7;border-top-color:#111;border-radius:50%;margin-top:22px;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-color-scheme:dark){.device{color:#7c8694}.spinner{border-color:#4b535e;border-top-color:#f7f8fa}}`
 
@@ -81,6 +81,7 @@ export const LOGIN_COPY = {
     invalidInvite: '邀请已失效或已使用。如果刚才已经登录成功，直接打开首页即可；否则请回到控制面板重新生成邀请。',
     invalidRequest: '请求无效，请重试。',
     deviceHome: '设备主页',
+    remember: '记住这台设备',
   },
   en: {
     title: 'DeepSeek Harness remote access',
@@ -92,6 +93,7 @@ export const LOGIN_COPY = {
     invalidInvite: 'This invite expired or was already used. If you were just signed in, open the home page directly; otherwise ask the owner to generate a new invite.',
     invalidRequest: 'Invalid request, please retry.',
     deviceHome: 'Device home',
+    remember: 'Remember this device',
   },
 }
 
@@ -121,6 +123,8 @@ export const HOME_COPY = {
     ip: '登录 IP',
     signedIn: '登录时间',
     expires: '会话最长保留至',
+    remembered: '记住设备',
+    rememberedOn: '已开启，会话到期后自动重新登录',
     security: '安全状态',
     tokenGate: '访问令牌门已启用',
     approvalOn: '新设备需主人审批后才能访问',
@@ -130,7 +134,7 @@ export const HOME_COPY = {
     renameHint: '主人会在设备列表里看到这个名字，例如「小王的 iPhone」。',
     renameSubmit: '保存名字',
     logout: '退出登录',
-    logoutHint: '退出后这台设备的会话立即失效，再次访问需要重新登录。',
+    logoutHint: '退出后这台设备的会话立即失效，也不再被记住，再次访问需要重新登录。',
   },
   en: {
     title: 'Device home',
@@ -140,6 +144,8 @@ export const HOME_COPY = {
     ip: 'Login IP',
     signedIn: 'Signed in',
     expires: 'Session kept until',
+    remembered: 'Remembered',
+    rememberedOn: 'On: signs in again by itself when the session ends',
     security: 'Security posture',
     tokenGate: 'Access-token gate is on',
     approvalOn: 'New devices require the owner’s approval',
@@ -149,7 +155,7 @@ export const HOME_COPY = {
     renameHint: 'The owner sees this name in the device list, e.g. "Juan’s iPhone".',
     renameSubmit: 'Save name',
     logout: 'Sign out',
-    logoutHint: 'Signing out revokes this device’s session immediately; the next visit needs a fresh login.',
+    logoutHint: 'Signing out revokes this device’s session immediately and stops remembering it; the next visit needs a fresh login.',
   },
 }
 
@@ -168,8 +174,9 @@ function shell(locale: PageLocale, title: string) {
 
 /** Token login gate. `error` is always one of our own copy tokens.
  *  Prefill comes only from invite links (`?invite=`); token values are never
- *  placed in the URL or the form to avoid leaking them through history. */
-export function loginPage(locale: PageLocale, error = '', prefill: { invite?: string } = {}) {
+ *  placed in the URL or the form to avoid leaking them through history.
+ *  `remember` offers the checkbox that asks the gate to remember this device. */
+export function loginPage(locale: PageLocale, error = '', prefill: { invite?: string, remember?: boolean } = {}) {
   const copy = LOGIN_COPY[locale] ?? LOGIN_COPY.zh
   const message = error === '' ? '' : `<p role="alert">${error}</p>`
   const invite = String(prefill.invite ?? '')
@@ -178,9 +185,12 @@ export function loginPage(locale: PageLocale, error = '', prefill: { invite?: st
   const autoSubmit = useInvite
     ? `<script>document.addEventListener('DOMContentLoaded',function(){var f=document.getElementById('login');if(f)f.requestSubmit()})</script>`
     : ''
+  const remember = prefill.remember === true
+    ? `<label class="remember"><input name="remember" type="checkbox" value="1">${copy.remember}</label>`
+    : ''
   const fields = useInvite
     ? `<input type="hidden" name="invite" value="${safeInvite}"><p>${copy.inviteHint}</p><button type="submit">${copy.submit}</button>`
-    : `<label for="token">${copy.label}</label><input id="token" name="token" type="password" autocomplete="current-password" required autofocus><button type="submit">${copy.submit}</button><button type="submit" name="next" value="home" class="secondary">${copy.deviceHome}</button>`
+    : `<label for="token">${copy.label}</label><input id="token" name="token" type="password" autocomplete="current-password" required autofocus>${remember}<button type="submit">${copy.submit}</button><button type="submit" name="next" value="home" class="secondary">${copy.deviceHome}</button>`
   return `${shell(locale, copy.title)}${LOGIN_EXTRA_CSS}</style></head><body><main class="card"><p class="kicker">dsh-full-remote</p><h1>${copy.title}</h1><p>${copy.intro}</p>${message}<form id="login" method="post" action="${LOGIN_PATH}">${fields}</form>${autoSubmit}</main></body></html>`
 }
 
@@ -207,6 +217,8 @@ export function homePage(locale: PageLocale, data: {
   createdIp?: string
   createdAt: number
   sessionMaxAgeSeconds: number
+  /** This device is remembered: its session renews by itself. */
+  remembered?: boolean
   approvalMode: boolean
 }) {
   const copy = HOME_COPY[locale] ?? HOME_COPY.zh
@@ -217,5 +229,6 @@ export function homePage(locale: PageLocale, data: {
     : `<dt>${copy.ip}</dt><dd>${escapeHtml(data.createdIp)}</dd>`
   const expires = formatPageTime(locale, data.createdAt + data.sessionMaxAgeSeconds * 1000)
   const approval = data.approvalMode ? copy.approvalOn : copy.approvalOff
-  return `${shell(locale, copy.title)}${HOME_EXTRA_CSS}</style></head><body><main class="card"><p class="kicker">dsh-full-remote</p><h1>${copy.title}</h1><p>${copy.intro}</p>${via}<dl><dt>${copy.device}</dt><dd>${safeLabel}</dd>${ipRow}<dt>${copy.signedIn}</dt><dd>${formatPageTime(locale, data.createdAt)}</dd><dt>${copy.expires}</dt><dd>${expires}</dd><dt>${copy.security}</dt><dd>${copy.tokenGate} · ${approval}</dd></dl><a class="enter" href="/">${copy.enter}</a><form class="rename" method="post" action="${HOME_RENAME_PATH}"><label for="label">${copy.renameLabel}</label><input id="label" name="label" type="text" maxlength="64" value="${safeLabel}"><p class="hint">${copy.renameHint}</p><button type="submit">${copy.renameSubmit}</button></form><form class="logout" method="post" action="${LOGOUT_PATH}"><button type="submit">${copy.logout}</button><p class="hint">${copy.logoutHint}</p></form></main></body></html>`
+  const rememberedRow = data.remembered === true ? `<dt>${copy.remembered}</dt><dd>${copy.rememberedOn}</dd>` : ''
+  return `${shell(locale, copy.title)}${HOME_EXTRA_CSS}</style></head><body><main class="card"><p class="kicker">dsh-full-remote</p><h1>${copy.title}</h1><p>${copy.intro}</p>${via}<dl><dt>${copy.device}</dt><dd>${safeLabel}</dd>${ipRow}<dt>${copy.signedIn}</dt><dd>${formatPageTime(locale, data.createdAt)}</dd><dt>${copy.expires}</dt><dd>${expires}</dd>${rememberedRow}<dt>${copy.security}</dt><dd>${copy.tokenGate} · ${approval}</dd></dl><a class="enter" href="/">${copy.enter}</a><form class="rename" method="post" action="${HOME_RENAME_PATH}"><label for="label">${copy.renameLabel}</label><input id="label" name="label" type="text" maxlength="64" value="${safeLabel}"><p class="hint">${copy.renameHint}</p><button type="submit">${copy.renameSubmit}</button></form><form class="logout" method="post" action="${LOGOUT_PATH}"><button type="submit">${copy.logout}</button><p class="hint">${copy.logoutHint}</p></form></main></body></html>`
 }

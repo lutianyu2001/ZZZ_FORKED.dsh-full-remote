@@ -14,6 +14,8 @@ import css from './remote.module.css'
 export type DevicesSectionProps = {
   sessions: SessionInfo[]
   approvalMode: boolean
+  /** The gate never forgets a remembered device; the browser's cookie limit still applies. */
+  rememberForever: boolean
   busy: boolean
   t: ReverseProxyTranslate
   onKick: (id: string) => void
@@ -22,7 +24,7 @@ export type DevicesSectionProps = {
 }
 
 export function DevicesSection({
-  sessions, approvalMode, busy, t, onKick, onDecide, onRename,
+  sessions, approvalMode, rememberForever, busy, t, onKick, onDecide, onRename,
 }: DevicesSectionProps) {
   const [renamingId, setRenamingId] = useState<string>()
   const [draft, setDraft] = useState('')
@@ -56,6 +58,7 @@ export function DevicesSection({
             {sessions.length > 0 && <span className={css.meta}><b>{String(sessions.length)}</b></span>}
           </h3>
           {approvalMode && <p className={css.cardDesc}>{t('devices.approvalHint')}</p>}
+          {rememberForever && <p className={css.cardDesc}>{t('devices.rememberForeverHint')}</p>}
         </div>
       </header>
       <div className={css.cardBody}>
@@ -74,6 +77,11 @@ export function DevicesSection({
                       <span className={session.status === 'pending' ? css.pendingBadge : css.onlineBadge}>
                         {session.status === 'pending' ? t('devices.pending') : t('devices.active')}
                       </span>
+                      {session.remembered === true && (
+                        <span className={css.rememberedBadge} title={t('devices.rememberedHint')}>
+                          {t('devices.remembered')}
+                        </span>
+                      )}
                       <span className={css.deviceMeta}>
                         {t('devices.lastSeen', { time: new Date(session.lastSeenAt).toLocaleString() })}
                       </span>

@@ -14,6 +14,7 @@ export interface RuntimeSecurityConfig {
   commandTimeoutMs?: unknown
   sessionMaxAgeSeconds?: unknown
   sessionIdleSeconds?: unknown
+  rememberMaxAgeSeconds?: unknown
   maxHeaderSizeBytes?: unknown
   headersTimeoutMs?: unknown
   requestTimeoutMs?: unknown
@@ -45,6 +46,7 @@ export function validateRuntimeConfig(config: RuntimeSecurityConfig) {
     ['commandTimeoutMs', 1000, 24 * 60 * 60 * 1000],
     ['sessionMaxAgeSeconds', 60, 365 * 24 * 3600],
     ['sessionIdleSeconds', 0, 365 * 24 * 3600],
+    ['rememberMaxAgeSeconds', 0, 3650 * 24 * 3600],
     ['maxHeaderSizeBytes', 1024, 16 * 1024 * 1024],
     ['headersTimeoutMs', 1000, 10 * 60 * 1000],
     ['requestTimeoutMs', 1000, 24 * 60 * 60 * 1000],

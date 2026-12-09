@@ -116,6 +116,7 @@ flowchart LR
 - 按设备会话：每次登录生成独立的设备凭据，持久化时只保存其哈希；可在面板中重命名或撤销设备，并查看每台设备的来源 IP（登录时与最近活跃）
 - 可选首访审批：新设备停留在等待页，直至本机批准
 - 手机邀请：二维码或一次性链接（单次有效、15 分钟过期）。同 IP 60 秒内的浏览器自动重试会沿用同一台设备会话，避免隧道抖动丢响应时把手机卡进令牌页，也不会在设备列表里多出一条。链接中不含长期令牌
+- 登录页可勾选 **记住这台设备**（默认不勾选）：这台设备会得到一个只属于它的凭据，存放在 HttpOnly cookie 中，会话到期后以同一台设备的身份自动重新登录，浏览器里不保存访问令牌。在面板中踢出设备、在设备主页退出登录或轮换令牌，都会让它立即失效；面板的设备列表会给这类设备标上 **已记住**。设备连续 `rememberMaxAgeSeconds` 没有活动就会被忘记（默认 90 天，`0` 表示永不过期）；`rememberDevices: false` 则不显示这个选项。共用设备请勿勾选。设为 `0` 时服务端永远记住设备，但浏览器保存这个 cookie 最长 400 天（从设备最近一次登录算起），闲置超过 400 天的设备需要重新输入访问令牌
 - 登录失败计入固定延时，并按 IP 累计锁定
 - 可选 CIDR 白名单，限制远程 IP
 - 可选 `trustForwardedFor`：在可信本地隧道后使用真实客户端 IP 进行 CIDR / 限流 / 审计；只有另行开启 `trustCloudflareConnectingIp` 才会读取 Cloudflare 的 `CF-Connecting-IP`，否则取 `X-Forwarded-For` 最右值；回环或非法的转发值一律不信任
@@ -299,6 +300,8 @@ dsh plugin --profile web add ./dsh-full-remote-0.5.0.tgz
     commandTimeoutMs: 300000     # 主机命令（/compact 等）的首字节等待；覆盖 /api/commands/execute 与以 "/" 开头的 session.prompt
     maxRequestBytes: 167772160   # 160 MiB，与 Harness /api 图像信封一致
     sessionIdleSeconds: 0        # 0 = 关闭；否则按空闲秒数过期
+    rememberDevices: true        # 登录页是否提供“记住这台设备”
+    rememberMaxAgeSeconds: 7776000 # 已记住的设备 90 天没有活动后不再记住；0 = 永不过期（浏览器仍会在闲置 400 天后丢掉 cookie）
     auditLog: true
     allowTokenRead: false        # 更安全的默认值；仅本机工具需要重读时开启
     cloudflaredPath: ""          # 可选：一键隧道用的 cloudflared 路径

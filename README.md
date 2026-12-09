@@ -164,6 +164,17 @@ flowchart LR
   session so a flaky tunnel dropping the redirect cannot deadlock the
   phone into the token form or spawn a duplicate device. The link does
   not contain the standing token.
+- Opt-in **Remember this device** on the login form: the device gets a
+  credential of its own in an HttpOnly cookie, and signs in again by itself as
+  the same device when its session ends. The access token is never kept in the
+  browser. Kicking the device in the panel, signing out from Device home or
+  rotating the token ends it at once; the panel marks such devices
+  **Remembered**. A device is forgotten after `rememberMaxAgeSeconds` without
+  activity (90 days by default, `0` for never); `rememberDevices: false` takes
+  the checkbox away. Leave the box unticked on shared devices. With `0` the
+  gate never forgets a device, but a browser keeps the cookie for at most 400
+  days after the device last signed in: a device left unused longer than that
+  has to enter the access token again.
 - Fixed delay and per-IP lockout on failed logins
 - Optional CIDR allowlist for remote IPs
 - Optional `trustForwardedFor` to use real client IPs from a trusted local
@@ -428,6 +439,8 @@ Common options:
     commandTimeoutMs: 300000     # first POST byte for host commands (/compact): /api/commands/execute, or a session.prompt whose single text part starts with "/"
     maxRequestBytes: 167772160   # 160 MiB; matches the Harness /api image envelope
     sessionIdleSeconds: 0        # 0: off; otherwise idle timeout in seconds
+    rememberDevices: true        # offer "Remember this device" on the login form
+    rememberMaxAgeSeconds: 7776000 # forget a remembered device after 90 days without activity; 0: never (a browser still drops the cookie after 400 unused days)
     auditLog: true
     allowTokenRead: false        # safer default; enable only for local token re-read
     cloudflaredPath: ""          # optional path to cloudflared for the one-click tunnel

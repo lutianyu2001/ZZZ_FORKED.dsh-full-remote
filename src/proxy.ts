@@ -41,6 +41,7 @@ import {
 } from './limits.ts'
 export { effectiveRemoteAddress, forwardHeaders, sanitizeResponseHeaders, sanitizeUpgradeResponseHeaders } from './proxy-headers.ts'
 import {
+  GATE_PREFIX,
   HOME_PATH,
   HOME_RENAME_PATH,
   HEALTHZ_PATH,
@@ -101,6 +102,11 @@ export interface ProxySpec {
   commandTimeoutMs?: number
   /** Session TTL; optional when a `sessionStore` is supplied (defaults to the store's own default). */
   sessionMaxAgeSeconds?: number
+  /** Offer "Remember this device" on the login form and honour remember credentials. Default true. */
+  rememberDevices?: boolean
+  /** How long a remembered device stays remembered after it was last active; 0 = never forgotten.
+   *  Sets the remember cookie's lifetime; the supplied `sessionStore` enforces the same window. */
+  rememberMaxAgeSeconds?: number
   maxHeaderSizeBytes?: number
   requestTimeoutMs?: number
   headersTimeoutMs?: number
@@ -151,6 +157,8 @@ type RuntimeSpec = Omit<ProxySpec, 'trustForwardedProto' | 'trustForwardedFor' |
   sessionStore: ReturnType<typeof createSessionStore>
   /** Resolved (never undefined) so the login cookie always gets a numeric Max-Age. */
   sessionMaxAgeSeconds: number
+  rememberDevices: boolean
+  rememberMaxAgeSeconds: number
   trackSession: (sessionId: string, close: () => void, valid?: () => boolean) => () => void
   closeSessionConnections: (sessionId: string) => void
   compressResponses: boolean
@@ -162,6 +170,32 @@ const MAX_TRACKED_LOGIN_IPS = 4096
 /** Mirrors the createSessionStore default so a caller that omits
  *  sessionMaxAgeSeconds still gets a valid cookie Max-Age. */
 const DEFAULT_SESSION_MAX_AGE_SECONDS = 30 * 24 * 3600
+/** Mirrors the createSessionStore default for the remember window. */
+const DEFAULT_REMEMBER_MAX_AGE_SECONDS = 90 * 24 * 3600
+/** Browsers cap a cookie's lifetime at 400 days; a longer Max-Age is cut to it. */
+const MAX_COOKIE_AGE_SECONDS = 400 * 24 * 3600
+
+/** Name of the cookie that carries a device's remember credential. */
+function rememberCookieName(spec: { cookieName: string }) {
+  return `${spec.cookieName}_remember`
+}
+
+/**
+ * Set-Cookie for the remember credential; an empty value expires it. Scoped to the
+ * gate's own routes, so it never travels with proxied requests. It has to outlive
+ * the session it will replace and then the remember window, which runs from the
+ * device's last activity; every automatic sign-in sets it again.
+ */
+function rememberCookie(req: IncomingMessage, spec: RuntimeSpec, value: string) {
+  const lifetime = spec.rememberMaxAgeSeconds === 0
+    ? MAX_COOKIE_AGE_SECONDS
+    : Math.min(spec.sessionMaxAgeSeconds + spec.rememberMaxAgeSeconds, MAX_COOKIE_AGE_SECONDS)
+  return sessionCookie(rememberCookieName(spec), value, {
+    maxAgeSeconds: value === '' ? 0 : lifetime,
+    secure: cookieIsSecure(req, spec),
+    path: GATE_PREFIX,
+  })
+}
 
 /** Login / wait pages: allow the tiny auto-submit / poll scripts. */
 const GATE_PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
@@ -666,7 +700,39 @@ async function handleLogin(req: IncomingMessage, res: ServerResponse, spec: Runt
   if (req.method === 'GET') {
     const url = new URL(req.url ?? '/', 'http://localhost')
     const queryInvite = url.searchParams.get('invite') ?? ''
-    sendHtml(res, 200, loginPage(locale, '', { invite: queryInvite }), GATE_PAGE_HEADERS)
+    const cookies = parseCookies(req.headers.cookie)
+    const remembered = cookies[rememberCookieName(spec)]
+    const page = () => loginPage(locale, '', { invite: queryInvite, remember: spec.rememberDevices })
+    // A remembered device signs in by itself. Not while its session is still good (the
+    // visitor opened the login page on purpose), and never in place of an invite.
+    if (remembered === undefined || queryInvite !== '' || spec.sessionStore.isActive(cookies[spec.cookieName])) {
+      sendHtml(res, 200, page(), GATE_PAGE_HEADERS)
+      return
+    }
+    const remote = effectiveRemoteAddress(req, spec)
+    const renewed = spec.rememberDevices
+      ? spec.sessionStore.renew(remembered, remote)
+      : { ok: false as const, reason: 'invalid' as const }
+    if (renewed.ok) {
+      spec.closeSessionConnections(renewed.id)
+      spec.audit?.('login.ok', { remote, sessionId: renewed.id, status: 'active', via: 'remember' })
+      redirect(res, '/', {
+        'set-cookie': [
+          sessionCookie(spec.cookieName, encodeSessionCookie(renewed.id, renewed.secret), {
+            maxAgeSeconds: spec.sessionMaxAgeSeconds,
+            secure: cookieIsSecure(req, spec),
+          }),
+          rememberCookie(req, spec, remembered),
+        ],
+        'referrer-policy': 'no-referrer',
+      })
+      return
+    }
+    // A credential that no longer opens anything (device revoked or rejected, window
+    // passed) is taken back from the browser; a throttled one is still good.
+    sendHtml(res, 200, page(), renewed.reason === 'invalid'
+      ? { ...GATE_PAGE_HEADERS, 'set-cookie': rememberCookie(req, spec, '') }
+      : GATE_PAGE_HEADERS)
     return
   }
   if (req.method !== 'POST') {
@@ -699,6 +765,7 @@ async function handleLogin(req: IncomingMessage, res: ServerResponse, spec: Runt
     await new Promise(resolve => setTimeout(resolve, delayMs))
     const inviteCode = form.get('invite') ?? ''
     const usedInvite = inviteCode !== ''
+    const previousRemember = parseCookies(req.headers.cookie)[rememberCookieName(spec)]
     // remote = effectiveRemoteAddress: under an active tunnel this is the
     // real client IP, which the retry grace matches against.
     const consumed = usedInvite ? spec.inviteStore?.consume(inviteCode, remote) : undefined
@@ -713,7 +780,7 @@ async function handleLogin(req: IncomingMessage, res: ServerResponse, spec: Runt
       const failCopy = usedInvite
         ? (LOGIN_COPY[locale] ?? LOGIN_COPY.zh).invalidInvite
         : (LOGIN_COPY[locale] ?? LOGIN_COPY.zh).invalidToken
-      sendHtml(res, 401, loginPage(locale, failCopy), GATE_PAGE_HEADERS)
+      sendHtml(res, 401, loginPage(locale, failCopy, { remember: spec.rememberDevices }), GATE_PAGE_HEADERS)
       return
     }
     spec.loginTracker.success(remote)
@@ -725,12 +792,16 @@ async function handleLogin(req: IncomingMessage, res: ServerResponse, spec: Runt
         : undefined
       if (session === undefined) {
         spec.audit?.('login.fail', { remote, via: 'invite', reason: 'retry-session-gone' })
-        sendHtml(res, 401, loginPage(locale, (LOGIN_COPY[locale] ?? LOGIN_COPY.zh).invalidInvite), GATE_PAGE_HEADERS)
+        sendHtml(res, 401, loginPage(locale, (LOGIN_COPY[locale] ?? LOGIN_COPY.zh).invalidInvite, { remember: spec.rememberDevices }), GATE_PAGE_HEADERS)
         return
       }
     } else {
       try {
-        session = spec.sessionStore.login({ userAgent: req.headers['user-agent'], ip: remote })
+        session = spec.sessionStore.login({
+          userAgent: req.headers['user-agent'],
+          ip: remote,
+          remember: !usedInvite && spec.rememberDevices && form.get('remember') === '1',
+        })
       } catch (error) {
         if (!(error instanceof SessionCapacityError)) throw error
         spec.audit?.('login.fail', { remote, via: 'token', reason: 'session-capacity' })
@@ -738,6 +809,9 @@ async function handleLogin(req: IncomingMessage, res: ServerResponse, spec: Runt
         return
       }
       if (usedInvite) spec.inviteStore?.bindSession?.(inviteCode, session.id)
+      // A browser signing in by hand replaces whatever it was remembered as: the old
+      // device stops being remembered, and the choice on this form decides the new one.
+      if (previousRemember !== undefined) spec.sessionStore.forget(previousRemember)
     }
     spec.audit?.('login.ok', {
       remote,
@@ -747,18 +821,25 @@ async function handleLogin(req: IncomingMessage, res: ServerResponse, spec: Runt
       ...(consumed?.retry === true ? { retry: true } : {}),
     })
     const secure = cookieIsSecure(req, spec)
+    const rememberSecret = 'remember' in session ? session.remember : undefined
+    const setCookies = [sessionCookie(spec.cookieName, encodeSessionCookie(session.id, session.secret), {
+      maxAgeSeconds: spec.sessionMaxAgeSeconds,
+      secure,
+    })]
+    if (rememberSecret !== undefined) {
+      setCookies.push(rememberCookie(req, spec, encodeSessionCookie(session.id, rememberSecret)))
+    } else if (previousRemember !== undefined && consumed?.retry !== true) {
+      setCookies.push(rememberCookie(req, spec, ''))
+    }
     redirect(res, session.status === 'pending'
       ? waitPagePath(session.id)
       : form.get('next') === 'home' ? HOME_PATH : '/', {
-      'set-cookie': sessionCookie(spec.cookieName, encodeSessionCookie(session.id, session.secret), {
-        maxAgeSeconds: spec.sessionMaxAgeSeconds,
-        secure,
-      }),
+      'set-cookie': setCookies,
       'referrer-policy': 'no-referrer',
     })
   } catch {
     if (reserved) spec.loginTracker.fail(effectiveRemoteAddress(req, spec))
-    sendHtml(res, 400, loginPage(locale, LOGIN_COPY[locale].invalidRequest), GATE_PAGE_HEADERS)
+    sendHtml(res, 400, loginPage(locale, LOGIN_COPY[locale].invalidRequest, { remember: spec.rememberDevices }), GATE_PAGE_HEADERS)
   }
 }
 
@@ -809,6 +890,7 @@ async function handleDevicePages(
       ...(session.createdIp !== undefined ? { createdIp: session.createdIp } : {}),
       createdAt: session.createdAt,
       sessionMaxAgeSeconds: spec.sessionMaxAgeSeconds,
+      remembered: 'remembered' in session,
       approvalMode: spec.approvalMode === true,
     }), GATE_PAGE_HEADERS)
     return true
@@ -842,14 +924,20 @@ async function handleDevicePages(
     } else {
       drainRequest(req)
     }
-    // Expire the cookie even when the session was already gone: a stale
+    // Signing out also ends being remembered, even when the session itself
+    // had already expired and only the remember credential was left.
+    spec.sessionStore.forget(parseCookies(req.headers.cookie)[rememberCookieName(spec)])
+    // Expire the cookies even when the session was already gone: a stale
     // cookie should never survive an explicit sign-out. Repeat Secure when
     // the original login cookie had it, or an HTTPS browser keeps the old one.
     redirect(res, LOGIN_PATH, {
-      'set-cookie': sessionCookie(spec.cookieName, '', {
-        maxAgeSeconds: 0,
-        secure: cookieIsSecure(req, spec),
-      }),
+      'set-cookie': [
+        sessionCookie(spec.cookieName, '', {
+          maxAgeSeconds: 0,
+          secure: cookieIsSecure(req, spec),
+        }),
+        rememberCookie(req, spec, ''),
+      ],
       'referrer-policy': 'no-referrer',
     })
     return true
@@ -925,8 +1013,13 @@ export function listenProxy(spec: ProxySpec): Promise<ProxyServer> {
     reserveCacheCapture,
     trackUpstream,
     loginTracker: createLoginTracker(spec),
-    sessionStore: spec.sessionStore ?? createSessionStore({ maxAgeSeconds: spec.sessionMaxAgeSeconds }),
+    sessionStore: spec.sessionStore ?? createSessionStore({
+      maxAgeSeconds: spec.sessionMaxAgeSeconds,
+      rememberMaxAgeSeconds: spec.rememberMaxAgeSeconds,
+    }),
     sessionMaxAgeSeconds: spec.sessionMaxAgeSeconds ?? DEFAULT_SESSION_MAX_AGE_SECONDS,
+    rememberDevices: spec.rememberDevices !== false,
+    rememberMaxAgeSeconds: spec.rememberMaxAgeSeconds ?? DEFAULT_REMEMBER_MAX_AGE_SECONDS,
     trackSession,
     closeSessionConnections,
     compressResponses: spec.compressResponses !== false,

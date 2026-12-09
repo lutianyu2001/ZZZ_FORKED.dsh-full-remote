@@ -18,6 +18,11 @@ import { safeEqual } from './security.ts'
  * device never affects the others and the master access token stays out of
  * the cookies entirely.
  *
+ * A device that asked to be remembered holds a second secret of its own, the
+ * remember credential, which starts a new session for the same device once the
+ * old one has expired. Only its hash is stored too, and it goes with the device:
+ * revoking the device ends both.
+ *
  * The store is deliberately synchronous in-memory: the host owns
  * persistence and passes hydrate()/serialize() data around; every mutation
  * that matters is surfaced through the onChange callback (the host
@@ -39,7 +44,22 @@ export interface SessionRecord {
   createdIp?: string
   /** Remote IP of the most recent validated request. */
   lastSeenIp?: string
+  /** Hash of this device's remember credential; set only when the device asked to be remembered. */
+  rememberHash?: string
+  /** Last automatic sign-in with the remember credential. In memory only. */
+  renewedAt?: number
 }
+
+/** Outcome of an automatic sign-in with a remember credential. `throttled` means the
+ *  credential is good but was used a moment ago: the session cookie did not stick, or
+ *  another tab already renewed. */
+export type RenewResult =
+  | { ok: true, id: string, secret: string, label: string }
+  | { ok: false, reason: 'invalid' | 'throttled' }
+
+/** A second automatic sign-in inside this window is refused, so a browser that drops
+ *  the session cookie cannot bounce between the gate and the login route forever. */
+const RENEW_THROTTLE_MS = 30_000
 
 export function newSessionSecret() {
   return randomBytes(SECRET_BYTES).toString('base64url')
@@ -65,6 +85,11 @@ export function hashSessionSecret(secret: string) {
   return createHash('sha256').update(`dsh-reverse-proxy/session-secret/v1\0${secret}`).digest('base64url')
 }
 
+/** Remember credentials hash in a domain of their own, so one can never pass for a session secret. */
+export function hashRememberSecret(secret: string) {
+  return createHash('sha256').update(`dsh-full-remote/remember-secret/v1\0${secret}`).digest('base64url')
+}
+
 export function encodeSessionCookie(id: string, secret: string) {
   return `${id}.${secret}`
 }
@@ -73,9 +98,9 @@ export function encodeSessionCookie(id: string, secret: string) {
 export function sessionCookie(
   name: string,
   value: string,
-  options: { maxAgeSeconds: number, secure: boolean },
+  options: { maxAgeSeconds: number, secure: boolean, path?: string },
 ) {
-  return `${name}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${options.maxAgeSeconds}${options.secure ? '; Secure' : ''}`
+  return `${name}=${value}; Path=${options.path ?? '/'}; HttpOnly; SameSite=Strict; Max-Age=${options.maxAgeSeconds}${options.secure ? '; Secure' : ''}`
 }
 
 /** Split a cookie value; returns undefined for malformed input. */
@@ -126,6 +151,8 @@ export function createSessionStore(options: {
   maxAgeSeconds?: number
   idleSeconds?: number
   approvalRequired?: boolean
+  /** How long a remembered device stays remembered after it was last active; 0 = never forgotten. */
+  rememberMaxAgeSeconds?: number
   onChange?: () => void
   /** Testable clock seam; production defaults to Date.now. */
   now?: () => number
@@ -140,6 +167,7 @@ export function createSessionStore(options: {
   const now = options.now ?? Date.now
   const maxAgeMs = maxAgeSeconds * 1000
   const idleMs = idleSeconds > 0 ? idleSeconds * 1000 : 0
+  const rememberMs = (options.rememberMaxAgeSeconds ?? 90 * 24 * 3600) * 1000
   /** @type {Map<string, { id: string, secretHash: string, label: string, status: 'active'|'pending'|'rejected', createdAt: number, lastSeenAt: number }>} */
   const sessions = new Map<string, SessionRecord>()
 
@@ -153,10 +181,33 @@ export function createSessionStore(options: {
     return false
   }
 
+  /** A remembered, approved device whose remember window is still open. Its record
+   *  outlives the session so the remember credential can start a new one. */
+  const remembered = (session: SessionRecord, at = now()) =>
+    session.rememberHash !== undefined
+    && session.status === 'active'
+    && (rememberMs === 0 || at - session.lastSeenAt <= rememberMs)
+
+  /** Drop an expired record unless its device is still remembered. */
+  const dropExpired = (session: SessionRecord, at = now()) => {
+    if (remembered(session, at)) return
+    sessions.delete(session.id)
+    changed()
+  }
+
   const sweep = (at = now()) => {
     for (const [id, session] of sessions) {
-      if (expired(session, at)) sessions.delete(id)
+      if (expired(session, at) && !remembered(session, at)) sessions.delete(id)
     }
+  }
+
+  const findRemembered = (cookieValue: string | undefined) => {
+    const decoded = decodeSessionCookie(cookieValue)
+    if (decoded === undefined) return undefined
+    const session = sessions.get(decoded.id)
+    if (session?.rememberHash === undefined) return undefined
+    if (!safeEqual(hashRememberSecret(decoded.secret), session.rememberHash)) return undefined
+    return session
   }
 
   /** Evict the entry with the oldest lastSeenAt, never the protected id. */
@@ -177,6 +228,7 @@ export function createSessionStore(options: {
     lastSeenAt: session.lastSeenAt,
     ...(session.createdIp !== undefined ? { createdIp: session.createdIp } : {}),
     ...(session.lastSeenIp !== undefined ? { lastSeenIp: session.lastSeenIp } : {}),
+    ...(session.rememberHash !== undefined ? { remembered: true } : {}),
   })
 
   const touch = (session: SessionRecord, at = now()) => {
@@ -196,8 +248,9 @@ export function createSessionStore(options: {
   }
 
   return {
-    /** Login a new device after the access token already checked out. */
-    login({ userAgent, ip }: { userAgent: string | undefined, ip?: string }) {
+    /** Login a new device after the access token already checked out. With `remember`
+     *  the device also gets a remember credential, returned once as `remember`. */
+    login({ userAgent, ip, remember }: { userAgent: string | undefined, ip?: string, remember?: boolean }) {
       const at = now()
       sweep(at)
       if (approvalRequired) {
@@ -208,6 +261,7 @@ export function createSessionStore(options: {
         if (liveCount >= maxSessions) throw new SessionCapacityError()
       }
       const secret = newSessionSecret()
+      const rememberSecret = remember === true ? newSessionSecret() : undefined
       const id = newSessionId()
       const record: SessionRecord = {
         id,
@@ -217,6 +271,7 @@ export function createSessionStore(options: {
         createdAt: at,
         lastSeenAt: at,
         ...(ip !== undefined && ip !== '' ? { createdIp: ip, lastSeenIp: ip } : {}),
+        ...(rememberSecret !== undefined ? { rememberHash: hashRememberSecret(rememberSecret) } : {}),
       }
       sessions.set(id, record)
       // In approval mode admission above is a hard bound and never evicts an
@@ -227,7 +282,48 @@ export function createSessionStore(options: {
         if (sessions.size === before) break
       }
       changed()
-      return { id, secret, status: record.status, label: record.label }
+      return {
+        id,
+        secret,
+        status: record.status,
+        label: record.label,
+        ...(rememberSecret !== undefined ? { remember: rememberSecret } : {}),
+      }
+    },
+
+    /**
+     * Start a new session for a remembered device from its remember credential
+     * (`<id>.<secret>`, as its cookie carries it). The device keeps its id, label and
+     * approval; the session secret rotates and the session's lifetime starts again.
+     * Invalid when the device was revoked, rejected, never remembered, or its
+     * remember window has passed.
+     */
+    renew(cookieValue: string | undefined, ip?: string): RenewResult {
+      const at = now()
+      sweep(at)
+      const session = findRemembered(cookieValue)
+      if (session === undefined || !remembered(session, at)) return { ok: false, reason: 'invalid' }
+      if (session.renewedAt !== undefined && at - session.renewedAt < RENEW_THROTTLE_MS) {
+        return { ok: false, reason: 'throttled' }
+      }
+      const secret = newSessionSecret()
+      session.secretHash = hashSessionSecret(secret)
+      session.createdAt = at
+      session.lastSeenAt = at
+      session.renewedAt = at
+      if (ip !== undefined && ip !== '') session.lastSeenIp = ip
+      changed()
+      return { ok: true, id: session.id, secret, label: session.label }
+    },
+
+    /** Stop remembering the device that holds this remember credential; its session
+     *  then ends like any other. False when the credential matches no device. */
+    forget(cookieValue: string | undefined) {
+      const session = findRemembered(cookieValue)
+      if (session === undefined) return false
+      delete session.rememberHash
+      changed()
+      return true
     },
 
     /**
@@ -254,8 +350,7 @@ export function createSessionStore(options: {
       const session = find(cookieValue)
       if (session === undefined) return undefined
       if (expired(session)) {
-        sessions.delete(session.id)
-        changed()
+        dropExpired(session)
         return undefined
       }
       if (session.status !== 'active') return undefined
@@ -289,8 +384,7 @@ export function createSessionStore(options: {
         if (sessions.get(session.id) !== session || session.secretHash !== secretHash || session.status !== 'active') return false
         const at = now()
         if (expired(session, at)) {
-          sessions.delete(session.id)
-          changed()
+          dropExpired(session, at)
           return false
         }
         // Every byte-bearing callback advances idle state in memory. Only this
@@ -311,8 +405,7 @@ export function createSessionStore(options: {
       const session = find(cookieValue)
       if (session === undefined) return undefined
       if (expired(session)) {
-        sessions.delete(session.id)
-        changed()
+        dropExpired(session)
         return undefined
       }
       return session
@@ -388,6 +481,9 @@ export function createSessionStore(options: {
         // a malformed one is dropped individually, never the whole record.
         const createdIp = validSessionIp(entry.createdIp)
         const lastSeenIp = validSessionIp(entry.lastSeenIp)
+        const rememberHash = typeof entry.rememberHash === 'string' && entry.rememberHash.length > 0 && entry.rememberHash.length <= 64
+          ? entry.rememberHash
+          : undefined
         sessions.set(entry.id, {
           id: entry.id,
           secretHash: entry.secretHash,
@@ -397,6 +493,7 @@ export function createSessionStore(options: {
           lastSeenAt: entry.lastSeenAt as number,
           ...(createdIp !== undefined ? { createdIp } : {}),
           ...(lastSeenIp !== undefined ? { lastSeenIp } : {}),
+          ...(rememberHash !== undefined ? { rememberHash } : {}),
         })
       }
     },
@@ -414,6 +511,7 @@ export function createSessionStore(options: {
           lastSeenAt: session.lastSeenAt,
           ...(session.createdIp !== undefined ? { createdIp: session.createdIp } : {}),
           ...(session.lastSeenIp !== undefined ? { lastSeenIp: session.lastSeenIp } : {}),
+          ...(session.rememberHash !== undefined ? { rememberHash: session.rememberHash } : {}),
         }))
     },
   }

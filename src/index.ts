@@ -184,6 +184,7 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
         maxSessions: config.maxSessions,
         maxAgeSeconds: config.sessionMaxAgeSeconds,
         idleSeconds: config.sessionIdleSeconds,
+        rememberMaxAgeSeconds: config.rememberMaxAgeSeconds,
         approvalRequired: config.approvalMode,
         onChange: scheduleSave,
       })
@@ -239,6 +240,7 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
       reachables: reachableHosts(listen.host).map(host => formatHttpUrl(host, listen.port, scheme())),
       wildcard: isWildcardHost(listen.host),
       approvalMode: config.approvalMode,
+      rememberForever: config.rememberDevices && config.rememberMaxAgeSeconds === 0,
       tls: scheme() === 'https',
       auditLog: audit.enabled,
       trustForwardedFor: config.trustForwardedFor === true,
@@ -344,6 +346,8 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
         upstreamTimeoutMs: config.upstreamTimeoutMs,
         commandTimeoutMs: config.commandTimeoutMs,
         sessionMaxAgeSeconds: config.sessionMaxAgeSeconds,
+        rememberDevices: config.rememberDevices,
+        rememberMaxAgeSeconds: config.rememberMaxAgeSeconds,
         maxHeaderSizeBytes: config.maxHeaderSizeBytes,
         headersTimeoutMs: config.headersTimeoutMs,
         requestTimeoutMs: config.requestTimeoutMs,
@@ -389,6 +393,9 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
     }
     void audit.record('proxy.start', { host: bound!.host, port: bound!.port, tls: tls !== undefined })
     ctx.logger.info(`reverse-proxy: listening on ${formatHttpUrl(bound!.host, bound!.port, scheme())}`)
+    if (config.rememberDevices && config.rememberMaxAgeSeconds === 0) {
+      ctx.logger.info('reverse-proxy: rememberMaxAgeSeconds is 0, so remembered devices are never forgotten here; a browser still drops the cookie 400 days after the device last signed in, and a device unused longer than that has to enter the access token again')
+    }
     return snapshot()
   }
 

@@ -25,6 +25,15 @@ documented in this file.
   hides that page's confirmation sheet — approvals still appear in the
   conversation.
 
+- **Remember this device.** The login form gets an opt-in checkbox. A device
+  that ticks it receives a remember credential of its own in an HttpOnly cookie
+  scoped to the gate's routes, and signs in again by itself as the same device
+  when its session ends; the access token is never stored in the browser.
+  Kicking the device, signing out or rotating the token ends it, and the device
+  list marks remembered devices. `rememberMaxAgeSeconds` (default 90 days, `0`
+  for never) sets how long an unused device stays remembered, and
+  `rememberDevices: false` turns the feature off.
+
 ### Fixed
 
 - `scripts/smoke.mjs` waited for `/` before probing the control surface, but the

@@ -5,6 +5,7 @@ import {
   decodeSessionCookie,
   deviceLabel,
   encodeSessionCookie,
+  hashRememberSecret,
   hashSessionSecret,
   newSessionId,
   newSessionSecret,
@@ -310,5 +311,144 @@ describe('session store', () => {
     assert.equal(listed.length, 1)
     assert.equal(listed[0].createdIp, undefined)
     assert.equal(listed[0].lastSeenIp, '203.0.113.9')
+  })
+
+  describe('remembered devices', () => {
+    const DAY = 24 * 3600 * 1000
+    function remembering(options: Parameters<typeof createSessionStore>[0] = {}) {
+      const clock = { at: 1_000_000 }
+      const store = createSessionStore({ maxAgeSeconds: 3600, now: () => clock.at, ...options })
+      const issued = store.login({ userAgent: 'Chrome/126', remember: true })
+      return {
+        clock,
+        store,
+        issued,
+        session: encodeSessionCookie(issued.id, issued.secret),
+        remember: encodeSessionCookie(issued.id, issued.remember!),
+      }
+    }
+
+    it('issues a remember credential only on request and stores only its hash', () => {
+      const store = createSessionStore()
+      assert.equal('remember' in store.login({ userAgent: 'Chrome/126' }), false)
+      const issued = store.login({ userAgent: 'Chrome/126', remember: true })
+      assert.equal(typeof issued.remember, 'string')
+      assert.notEqual(issued.remember, issued.secret)
+      const saved = store.serialize().find(entry => entry.id === issued.id)!
+      assert.equal(saved.rememberHash, hashRememberSecret(issued.remember!))
+      assert.equal(JSON.stringify(store.serialize()).includes(issued.remember!), false)
+      assert.notEqual(hashRememberSecret('x'), hashSessionSecret('x'))
+    })
+
+    it('keeps the device past its session and renews it as the same device', () => {
+      const { clock, store, issued, session, remember } = remembering()
+      clock.at += 3601 * 1000
+      assert.equal(store.validate(session), undefined)
+      assert.deepEqual(store.list().map(device => [device.id, device.remembered]), [[issued.id, true]])
+
+      const renewed = store.renew(remember, '203.0.113.9')
+      assert.equal(renewed.ok, true)
+      if (!renewed.ok) return
+      assert.equal(renewed.id, issued.id)
+      assert.equal(store.validate(session), undefined)
+      const live = store.validate(encodeSessionCookie(renewed.id, renewed.secret))
+      assert.equal(live?.createdAt, clock.at)
+      assert.equal(live?.lastSeenIp, '203.0.113.9')
+      assert.equal(store.list().length, 1)
+    })
+
+    it('never accepts a session secret, a wrong secret or another device as the credential', () => {
+      const { store, issued, session, remember } = remembering()
+      const other = store.login({ userAgent: 'Safari/604', remember: true })
+      const plain = store.login({ userAgent: 'Firefox/127' })
+      for (const value of [
+        session,
+        encodeSessionCookie(issued.id, 'wrong'),
+        encodeSessionCookie(other.id, issued.remember!),
+        encodeSessionCookie(plain.id, plain.secret),
+        'malformed',
+        undefined,
+      ]) {
+        assert.deepEqual(store.renew(value), { ok: false, reason: 'invalid' })
+      }
+      assert.equal(store.renew(remember).ok, true)
+    })
+
+    it('throttles a second renewal for 30 s', () => {
+      const { clock, store, remember } = remembering()
+      assert.equal(store.renew(remember).ok, true)
+      clock.at += 29_000
+      assert.deepEqual(store.renew(remember), { ok: false, reason: 'throttled' })
+      clock.at += 1_000
+      assert.equal(store.renew(remember).ok, true)
+    })
+
+    it('ends with the device: revoke, forget and clear all refuse the credential', () => {
+      const revoked = remembering()
+      revoked.store.revoke(revoked.issued.id)
+      assert.deepEqual(revoked.store.renew(revoked.remember), { ok: false, reason: 'invalid' })
+
+      const forgotten = remembering()
+      assert.equal(forgotten.store.forget(forgotten.session), false)
+      assert.equal(forgotten.store.forget(forgotten.remember), true)
+      assert.deepEqual(forgotten.store.renew(forgotten.remember), { ok: false, reason: 'invalid' })
+      assert.notEqual(forgotten.store.validate(forgotten.session), undefined)
+      forgotten.clock.at += 3601 * 1000
+      assert.equal(forgotten.store.list().length, 0)
+
+      const cleared = remembering()
+      cleared.store.clear()
+      assert.deepEqual(cleared.store.renew(cleared.remember), { ok: false, reason: 'invalid' })
+    })
+
+    it('forgets a device unused for the remember window and keeps one that never expires', () => {
+      const windowed = remembering({ rememberMaxAgeSeconds: 7 * 24 * 3600 })
+      windowed.clock.at += 7 * DAY
+      assert.equal(windowed.store.list().length, 1)
+      windowed.clock.at += 1000
+      assert.deepEqual(windowed.store.renew(windowed.remember), { ok: false, reason: 'invalid' })
+      assert.equal(windowed.store.list().length, 0)
+
+      const forever = remembering({ rememberMaxAgeSeconds: 0 })
+      forever.clock.at += 3650 * DAY
+      assert.equal(forever.store.list().length, 1)
+      assert.equal(forever.store.renew(forever.remember).ok, true)
+    })
+
+    it('counts the remember window from the last activity, not from the login', () => {
+      const { clock, store, remember } = remembering({ maxAgeSeconds: 30 * 24 * 3600, rememberMaxAgeSeconds: 7 * 24 * 3600 })
+      const first = store.renew(remember)
+      assert.equal(first.ok, true)
+      if (!first.ok) return
+      clock.at += 20 * DAY
+      assert.notEqual(store.validate(encodeSessionCookie(first.id, first.secret)), undefined)
+      clock.at += 6 * DAY
+      assert.equal(store.renew(remember).ok, true)
+    })
+
+    it('does not renew a pending or rejected device', () => {
+      const { clock, store, issued, remember } = remembering({ approvalRequired: true })
+      assert.deepEqual(store.renew(remember), { ok: false, reason: 'invalid' })
+      store.approve(issued.id)
+      clock.at += 3601 * 1000
+      assert.equal(store.renew(remember).ok, true)
+
+      const rejected = remembering({ approvalRequired: true })
+      rejected.store.revoke(rejected.issued.id)
+      assert.deepEqual(rejected.store.renew(rejected.remember), { ok: false, reason: 'invalid' })
+    })
+
+    it('carries the credential through persistence and drops a malformed hash alone', () => {
+      const { clock, store, issued, remember } = remembering()
+      const restored = createSessionStore({ maxAgeSeconds: 3600, now: () => clock.at })
+      restored.hydrate(store.serialize())
+      const broken = createSessionStore({ maxAgeSeconds: 3600, now: () => clock.at })
+      broken.hydrate(store.serialize().map(entry => ({ ...entry, rememberHash: 42 })))
+      assert.deepEqual(broken.list().map(device => [device.id, 'remembered' in device]), [[issued.id, false]])
+
+      clock.at += 3601 * 1000
+      assert.equal(restored.renew(remember).ok, true)
+      assert.equal(broken.list().length, 0)
+    })
   })
 })
