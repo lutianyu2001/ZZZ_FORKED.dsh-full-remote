@@ -8,6 +8,11 @@
 # Default is remote-safe browse; set DSH_FULL_REMOTE_USE_NATIVE_PICKER=1
 # before boot to keep the Harness adaptive/native picker instead.
 # This layer must apply AFTER web-app (`dsh plugin --profile web add` appends).
+#
+# SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+# SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+# SPDX-License-Identifier: MIT AND Apache-2.0
+# Modified by Tianyu (Sky) Lu in 2026: load the plugin by its scoped package name under the id full-remote
 - id: directory-picker
   disabled: !!js process.env.DSH_FULL_REMOTE_USE_NATIVE_PICKER !== '1'
 # Insert the authenticated reverse proxy into the Web composition. The row's id

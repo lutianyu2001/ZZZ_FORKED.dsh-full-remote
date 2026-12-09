@@ -11,6 +11,12 @@
  * Side effects are confined to ctx.effect(): routes, index taps and the
  * proxy all unwind when the plugin fiber disposes.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: read the access token from a file, pass the remember-device settings and name the plugin full-remote
+ */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'

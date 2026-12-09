@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: add the remember-device and token-file settings
+ */
 import Schema from '@deepseek-ai/schemastery'
 import {
   DEFAULT_COMMAND_TIMEOUT_MS,

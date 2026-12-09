@@ -78,7 +78,7 @@ or English describing the change, e.g. `修复 …` / `Add …`.
 ## Pull requests
 
 1. Fork, branch, change, test (`pnpm run check` green locally).
-2. Update `README.md` / `README.zh.md` and `CHANGELOG.md` when behavior,
+2. Update `README.md` / `README/README_CN.md` and `CHANGELOG.md` when behavior,
    configuration, or docs change.
 3. Keep the two READMEs in sync — they are translations of each other.
 4. Do not commit build outputs (`lib/`), tarballs, or secrets.

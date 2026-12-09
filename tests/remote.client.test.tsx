@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: cover the remembered-device badge and hint
+ */
 import type { Context } from '@deepseek-ai/cordis'
 import { LANGUAGE_STORAGE_KEY } from '../src/client/language.ts'
 import type { ComponentProps } from 'react'

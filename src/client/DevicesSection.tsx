@@ -5,6 +5,12 @@
  * and delegates every action through the passed callbacks. Polling and API
  * state live in RemoteSection.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: show which devices are remembered
+ */
 import { useState } from 'react'
 import type { SessionInfo } from './types.ts'
 import type { ReverseProxyTranslate } from './i18n.ts'

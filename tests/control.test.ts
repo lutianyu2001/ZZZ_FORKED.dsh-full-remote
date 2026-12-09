@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: cover an access token held in a file
+ */
 import { afterEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'

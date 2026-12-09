@@ -6,7 +6,7 @@
 
 - [ ] `pnpm run check` passes locally
 - [ ] Tests added or updated for the change
-- [ ] `README.md` and `README.zh.md` stay in sync (updated when behavior, config, or docs change)
+- [ ] `README.md` and `README/README_CN.md` stay in sync (updated when behavior, config, or docs change)
 - [ ] `CHANGELOG.md` updated for user-visible changes
 - [ ] `types/ci.d.ts` updated when new DeepSeek Harness client APIs are consumed
 - [ ] No build outputs, tarballs, or secrets committed

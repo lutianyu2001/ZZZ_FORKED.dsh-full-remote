@@ -4,6 +4,13 @@
  * Registered into the OPTIONAL dsh-client-locale service; without it the
  * page follows the browser language. An explicit browser preference wins.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Nino Kroesen
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: add the strings for remembered devices and the token file
+ */
 import { browserLanguage, createLanguageController, type LanguageController } from './language.ts'
 import type { Context } from '@deepseek-ai/cordis'
 

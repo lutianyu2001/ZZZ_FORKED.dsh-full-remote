@@ -9,6 +9,12 @@
  * All user-facing copy is delegated to pages.ts; session state lives in the
  * caller-supplied session store (defaults to an in-memory one).
  */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: sign a remembered device in again from its own credential
+ */
 import { Agent, createServer, request as httpRequest, type IncomingMessage, type ServerResponse, type ClientRequest } from 'node:http'
 import { createServer as createHttpsServer } from 'node:https'
 import type { Duplex } from 'node:stream'

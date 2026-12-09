@@ -1,0 +1,43 @@
+version = 1
+
+# Modified by Tianyu (Sky) Lu in 2026: publish as @tianyulu/dsh-full-remote under MIT AND Apache-2.0
+[[annotations]]
+path = ["package.json"]
+SPDX-FileCopyrightText = ["2026 JUANWANG-BUAA", "2026 Tianyu (Sky) Lu"]
+SPDX-License-Identifier = "MIT AND Apache-2.0"
+
+# Modified by Tianyu (Sky) Lu in 2026: lock the dependencies for DeepSeek Harness 0.2.1-rc.3
+[[annotations]]
+path = ["pnpm-lock.yaml"]
+SPDX-FileCopyrightText = ["2026 JUANWANG-BUAA", "2026 Tianyu (Sky) Lu"]
+SPDX-License-Identifier = "MIT AND Apache-2.0"
+
+# Modified by Tianyu (Sky) Lu in 2026: rewrite for this fork
+[[annotations]]
+path = ["README.md", "README/README_CN.md"]
+SPDX-FileCopyrightText = ["2026 JUANWANG-BUAA", "2026 Nino Kroesen", "2026 Tianyu (Sky) Lu"]
+SPDX-License-Identifier = "MIT AND Apache-2.0"
+
+# Modified by Tianyu (Sky) Lu in 2026: add the entries of this fork's changes
+[[annotations]]
+path = ["CHANGELOG.md"]
+SPDX-FileCopyrightText = ["2026 JUANWANG-BUAA", "2026 Nino Kroesen", "2026 Tianyu (Sky) Lu"]
+SPDX-License-Identifier = "MIT AND Apache-2.0"
+
+# Modified by Tianyu (Sky) Lu in 2026: describe remembered devices and the token file
+[[annotations]]
+path = ["SECURITY.md"]
+SPDX-FileCopyrightText = ["2026 JUANWANG-BUAA", "2026 Tianyu (Sky) Lu"]
+SPDX-License-Identifier = "MIT AND Apache-2.0"
+
+# Modified by Tianyu (Sky) Lu in 2026: state DeepSeek Harness 0.2.1-rc.3 and the id full-remote
+[[annotations]]
+path = ["docs/compatibility.md"]
+SPDX-FileCopyrightText = ["2026 JUANWANG-BUAA", "2026 Tianyu (Sky) Lu"]
+SPDX-License-Identifier = "MIT AND Apache-2.0"
+
+# Modified by Tianyu (Sky) Lu in 2026: describe publishing the scoped package by hand
+[[annotations]]
+path = ["docs/publishing.md"]
+SPDX-FileCopyrightText = ["2026 JUANWANG-BUAA", "2026 Tianyu (Sky) Lu"]
+SPDX-License-Identifier = "MIT AND Apache-2.0"

@@ -16,6 +16,12 @@
  * Usage (from the plugin repo root):
  *   DSH_HOME=$(mktemp -d) HARNESS_DIR=../deepseek-harness node scripts/smoke.mjs
  */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: wait for the control route and write settings under the id full-remote
+ */
 import { spawn } from 'node:child_process'
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'

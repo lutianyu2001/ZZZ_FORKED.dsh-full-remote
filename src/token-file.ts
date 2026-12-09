@@ -5,6 +5,10 @@
  * rewritten on rotation, and never copied into the state file, which keeps a
  * digest instead so a changed token can be told from an unchanged one.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: Apache-2.0
+ */
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'

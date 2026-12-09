@@ -10,6 +10,13 @@
  * browser can answer userQuestions and tool approvals that would otherwise
  * only appear in the host conversation composer.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Nino Kroesen
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: register the settings section under the id full-remote
+ */
 import type { Context } from '@deepseek-ai/cordis'
 import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { UiSession } from '@deepseek-ai/dsh-client-ui-session/client'

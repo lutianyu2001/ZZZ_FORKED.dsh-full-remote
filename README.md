@@ -1,80 +1,42 @@
 # dsh-full-remote
 
-[![GitHub Release](https://img.shields.io/github/v/release/lutianyu2001/ZZZ_FORKED.dsh-full-remote?style=flat-square)](https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/releases/latest)
-[![npm](https://img.shields.io/npm/v/@tianyulu/dsh-full-remote?style=flat-square)](https://www.npmjs.com/package/@tianyulu/dsh-full-remote)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](./LICENSE)
-[![GitHub Repo stars](https://img.shields.io/github/stars/lutianyu2001/ZZZ_FORKED.dsh-full-remote?style=flat-square)](https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/stargazers)
-[![GitHub last commit](https://img.shields.io/github/last-commit/lutianyu2001/ZZZ_FORKED.dsh-full-remote?style=flat-square)](https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/commits/main)
-[![Node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933?style=flat-square&logo=nodedotjs&logoColor=white)](./package.json)
-[![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-plugin-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/pulls)
+<p align="right">
+    <strong>English</strong> | <a href="./README/README_CN.md">中文</a>
+</p>
 
-DeepSeek Harness plugin · on npm as [`@tianyulu/dsh-full-remote`](https://www.npmjs.com/package/@tianyulu/dsh-full-remote)
+[![License](https://img.shields.io/badge/License-Apache%202.0%20AND%20MIT-blue.svg)](#license)
 
-**English** | [中文](./README.zh.md)
+A plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
+that places an authenticated reverse proxy in front of the Harness Web server,
+so the Web UI can be used through a public tunnel or from a device on the local
+network while privileged APIs such as settings, credentials, and directory
+browsing remain available.
 
-`dsh-full-remote` is a plugin for
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). It
-places an authenticated reverse proxy in front of the Harness Web server,
-so the Web UI can be used through a public tunnel or from a device on the
-local network while privileged APIs such as settings, credentials, and
-directory browsing remain available. This is a fork of
+This repository is a personal fork of
 [JUANWANG-BUAA/dsh-full-remote](https://github.com/JUANWANG-BUAA/dsh-full-remote),
-developed on its own.
+kept for its maintainer's own use. Changes follow that use, the package and the
+plugin id have names of their own (see [Installation](#installation)), and
+compatibility with the original package is not kept.
 
-## New in 0.5.0
+## Table of Contents
 
-- A selectable cross-session **Task cockpit** for approvals, questions, plan review
-  and session navigation; page-lifetime drafts, offline guards and no write replay.
-- Negotiated Brotli/gzip, device-isolated encoded static caching, an owned upstream
-  connection pool, activity-aware expiry and visibility-aware, non-overlapping polling.
-- Keeps DeepSeek Harness **0.2.1-rc.2** compatibility and the existing authentication
-  and loopback-only proxy-management boundary.
+- [Overview](#overview)
+- [Features](#features)
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Configuration](#configuration)
+- [Security Model](#security-model)
+- [Limitations](#limitations)
+- [Screenshots](#screenshots)
+- [Performance](#performance)
+- [Testing](#testing)
+- [Contributing](#contributing)
+- [License](#license)
 
-### Measured gains — and trade-offs
+## Overview
 
-Fifteen paired local HTTP rounds against the previous **already-gzipped** version;
-these are cumulative request times, **not LCP or real mobile page-load measurements**.
-
-| Scenario | Baseline → 0.5.0 candidate | Meaning |
-|---|---|---|
-| Cold HTML + 4 entry assets | 42.08 → 25.61 ms; 415,637 → 415,534 B | −39.1% HTTP time, only **0.025% fewer body bytes** |
-| 40 warm static requests | 424.68 → 28.15 ms; upstream requests 40 → 0 | −93.4% HTTP time, not 100% less downstream traffic |
-| 40 conditional requests | Body 0 → 0 B; headers 6,360 → 9,800 B | Both already return 304; candidate avoids upstream but adds metadata |
-| 10 synthetic dynamic JSON requests | 8.82 → 10.25 ms | **16.2% slower** locally; no API caching |
-| Real React components, simulated 60 s | Hidden RPCs 50 → 0; slow visible RPCs 48 → 20 | Normal visible RPCs stay 50; not a battery-life claim |
-
-Full method, same-encoding controls, limits and reproduction:
-[English benchmark](./docs/performance-benchmark.md) ·
-[中文完整报告](./docs/performance-benchmark.zh.md).
-
-## 60-second quick start
-
-```sh
-dsh plugin --profile web add @tianyulu/dsh-full-remote
-dsh --profile web
-```
-
-In **Settings → Reverse proxy**, press **Start proxy**, then **Start
-Cloudflare quick tunnel** and scan the generated QR code. The invite is
-one-time and never contains the standing access token. For a controlled
-network, point an existing SSH, frp, ngrok, Tailscale, or cloudflared tunnel
-at the proxy target shown in the panel instead.
-
-The quick tunnel is optional and temporary, not a managed production
-deployment. Read [Security model](#security-model) before exposing a listener
-to the Internet. For composition details, see
-[Compatibility and composition](./docs/compatibility.md).
-
-| Desktop control panel | Mobile workspace |
-|---|---|
-| ![Desktop control panel](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-desktop.png) | ![Mobile control panel](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
-
-| Task cockpit inbox | Cockpit question form |
-|---|---|
-| ![Task cockpit inbox](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/cockpit-phone-light.png) | ![Cockpit question form](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/cockpit-phone-question.png) |
-
-## Problem
+### The Problem
 
 DeepSeek Harness binds its Web server to a loopback address and only
 accepts privileged requests when the `Host` and `Origin` headers refer to
@@ -92,7 +54,7 @@ loads, but the following methods return 403:
 | LAN-only plugin without authentication | Usable on the local network; not suitable for public exposure |
 | Password prompt without header rewriting | Requests are authenticated, but the privileged APIs remain blocked |
 
-## Solution
+### The Approach
 
 The plugin inserts a reverse proxy between the tunnel and the Harness Web
 server. The proxy:
@@ -109,13 +71,13 @@ server. The proxy:
 
 Because the rewrite disables Harness's original trust check for remote
 clients, the plugin provides its own access-control layer in its place.
-This layer is described under [Security model](#security-model).
+This layer is described under [Security Model](#security-model).
 
 The plugin can optionally start a temporary Cloudflare quick tunnel. Any
 managed tunnel (cloudflared, ngrok, frp, SSH, Tailscale) can also point at the
 local endpoint it publishes.
 
-## How it works
+### How It Works
 
 ```mermaid
 flowchart LR
@@ -275,55 +237,86 @@ flowchart LR
 See [cockpit validation](./docs/cockpit-validation.md) for scope, tested viewports
 and repeatable checks.
 
-## Requirements
+## Prerequisites
 
 - Node.js `^22.19.0 || >=24`
 - A DeepSeek Harness **web** profile running **0.2** (`0.2.1-rc.3`, the npm
   `next` dist-tag and the version shipped by DeepSeek Harness Desktop 0.2.1).
   The plugin depends on the `webServer` and Host `connection` services plus the
   0.2 client services (`uiSession`, `uiWorkspace`, `ui-approval`,
-  `ui-user-questions`) and is not intended for headless profiles. 0.1.x is no
-  longer supported: the 0.2 client removed `@deepseek-ai/dsh-client-runtime`
-  and moved pending interactions into the `uiSession` registry. 0.2.1 adds the
-  Remote access snapshot (`dsh-api-remote-access`); it does not restrict the
-  browsers this proxy serves — see
-  [compatibility](./docs/compatibility.md#deepseek-harness-021).
+  `ui-user-questions`) and is not intended for headless profiles. 0.1.x is
+  not supported: the plugin needs the 0.2 client, which has no
+  `@deepseek-ai/dsh-client-runtime` and keeps pending interactions in the
+  `uiSession` registry. The Remote access snapshot of 0.2.1
+  (`dsh-api-remote-access`) does not restrict the browsers this proxy
+  serves; see [compatibility](./docs/compatibility.md#deepseek-harness-021).
 
 ## Installation
 
+### From npm (Recommended)
+
+The package is `@tianyulu/dsh-full-remote` on npm.
+
+1. If the profile has the original `dsh-full-remote` package installed, remove
+   it first, since both register the same plugin. The state file, and with it
+   the access token and the devices, is kept.
+
+   ```sh
+   dsh plugin --profile web remove dsh-full-remote
+   ```
+
+   The plugin's row in the composition has the id `full-remote`: settings
+   written for the original package under `- id: reverse-proxy` in the
+   profile's `cordis.patch.yml` take that id.
+
+2. Add the plugin to the web profile and start Harness.
+
+   ```sh
+   dsh plugin --profile web add @tianyulu/dsh-full-remote
+   dsh --profile web
+   ```
+
+To upgrade, add the newest version to the same profile and restart `dsh web`:
+
 ```sh
-dsh plugin --profile web add @tianyulu/dsh-full-remote
-dsh --profile web
+dsh plugin --profile web add @tianyulu/dsh-full-remote@latest
 ```
 
-The package is `@tianyulu/dsh-full-remote` on npm. A profile that has the
-original `dsh-full-remote` package installed drops it first, since both
-register the same plugin; the state file, and with it the access token and
-the devices, is kept:
+### Building from Source
 
 ```sh
-dsh plugin --profile web remove dsh-full-remote
+pnpm install
+pnpm pack --pack-destination <OUT_DIR>
+dsh plugin --profile web add <OUT_DIR>/tianyulu-dsh-full-remote-<VERSION>.tgz
 ```
 
-The plugin's row in the composition has the id `full-remote`. Settings written
-for that package under `- id: reverse-proxy` in the profile's `cordis.patch.yml`
-take the new id.
+`pnpm pack` runs the `prepare` build. Installing straight from Git runs it
+too; on pnpm ≥ 10, allow it in the profile's `pnpm-workspace.yaml`:
+
+```yaml
+allowBuilds:
+  '@tianyulu/dsh-full-remote': true
+```
+
+## Usage
 
 1. Open `http://127.0.0.1:3080`.
 2. Open **Settings → Reverse proxy** (last entry in the left navigation).
 3. Press **Start proxy** and copy the local target.
-4. Point the tunnel at the target:
+4. Point a tunnel at the target, or press **Start Cloudflare quick tunnel**
+   and scan the generated QR code:
 
-```sh
-# Examples only. The plugin does not execute these commands.
-cloudflared tunnel --url http://127.0.0.1:3081
-ngrok http 3081
-```
+   ```sh
+   # Examples only. The plugin does not execute these commands.
+   cloudflared tunnel --url http://127.0.0.1:3081
+   ngrok http 3081
+   ```
 
 For devices on the same network, set the listen address to a LAN IP
-instead of using a tunnel.
-
-## Usage
+instead of using a tunnel. The quick tunnel is optional and temporary, not a
+managed deployment: read [Security Model](#security-model) before exposing a
+listener to the Internet. For composition details, see
+[Compatibility and composition](./docs/compatibility.md).
 
 ### Starting and stopping
 
@@ -365,62 +358,9 @@ login page submits once. The invite expires in 15 minutes, works once
 contain the standing token. Invites can only be generated while the proxy
 is running.
 
-### Upgrade
-
-Add the newest version to the existing web profile:
-
-```sh
-dsh plugin --profile web add @tianyulu/dsh-full-remote@latest
-```
-
-Then restart `dsh web`.
-
 ### Language
 
 The plugin panel has a **Language / 语言** selector: **Auto**, **English**, or **中文**. Auto follows the Harness locale when available, otherwise your browser language (English for non-Chinese browsers). An explicit choice is saved per browser and origin and also applies to remote confirmation overlays. Login, approval-wait, and device-home pages continue to follow the browser’s HTTP language header.
-
-## Screenshots
-
-The gallery is hosted in the repository; the release package keeps only runtime
-files and links back here so installation stays small.
-
-### Desktop
-
-The full settings page: running status and fence self-check, listen
-address, recommended setup, tunnel target, one-click quick tunnel,
-one-time invite QR, access token, connected devices with source IPs
-(inline rename), and the audit viewer.
-
-![Reverse proxy control panel](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-desktop.png)
-
-| One-time phone invite (QR) | Connected devices with inline rename |
-|---|---|
-| ![Phone invite](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-invite.png) | ![Connected devices](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-devices.png) |
-
-### Mobile
-
-| Login page | Control panel |
-|---|---|
-| ![Mobile login](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-mobile-login.png) | ![Mobile panel](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
-
-### Remote confirmation
-
-Use the Task cockpit entry to choose a question, tool approval, or plan
-review across sessions. These captured fixtures show the selectable 0.5.0 cockpit;
-real-host acceptance provenance and limitations are in [cockpit validation](./docs/cockpit-validation.md).
-
-| Task cockpit inbox | Cockpit question form |
-|---|---|
-| ![Task cockpit inbox](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/cockpit-phone-light.png) | ![Cockpit question form](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/cockpit-phone-question.png) |
-
-### Gate pages
-
-The token login (with an opt-in **Device home** button), the device home
-itself, and the first-visit approval wait page.
-
-| Device home | Waiting for approval |
-|---|---|
-| ![Device home](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-home.png) | ![Waiting for approval](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-wait.png) |
 
 ## Configuration
 
@@ -428,7 +368,7 @@ Common options:
 
 ```yaml
 - id: full-remote
-  name: dsh-full-remote
+  name: '@tianyulu/dsh-full-remote'
   config:
     listenHost: 127.0.0.1
     listenPort: 3081
@@ -471,7 +411,7 @@ Two points to note:
 - `backendHost` must remain a loopback address. A wildcard or non-loopback
   value is rejected at load time.
 
-## Security model
+## Security Model
 
 The Host/Origin rewrite restores the privileged APIs and, at the same
 time, disables Harness's original protection for remote clients. The
@@ -543,23 +483,67 @@ from the internet:
   by this HTTP path. Full contract: [HTTP transport](./docs/http-gzip.md);
   measured gains and costs: [benchmark](./docs/performance-benchmark.md).
 
-## Development
+## Screenshots
 
-### Build from source
+The gallery is hosted in the repository; the release package keeps only runtime
+files and links back here so installation stays small.
 
-```sh
-pnpm pack --pack-destination <OUT_DIR>
-dsh plugin --profile web add <OUT_DIR>/tianyulu-dsh-full-remote-<VERSION>.tgz
-```
+### Desktop
 
-Git installs run the `prepare` build. On pnpm ≥ 10 allow it:
+The full settings page: running status and fence self-check, listen
+address, recommended setup, tunnel target, one-click quick tunnel,
+one-time invite QR, access token, connected devices with source IPs
+(inline rename), and the audit viewer.
 
-```yaml
-allowBuilds:
-  dsh-full-remote: true
-```
+![Reverse proxy control panel](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-desktop.png)
 
-### Checks and CI
+| One-time phone invite (QR) | Connected devices with inline rename |
+|---|---|
+| ![Phone invite](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-invite.png) | ![Connected devices](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-devices.png) |
+
+### Mobile
+
+| Login page | Control panel |
+|---|---|
+| ![Mobile login](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-mobile-login.png) | ![Mobile panel](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
+
+### Remote confirmation
+
+Use the Task cockpit entry to choose a question, tool approval, or plan
+review across sessions. These captured fixtures show the selectable 0.5.0 cockpit;
+real-host acceptance provenance and limitations are in [cockpit validation](./docs/cockpit-validation.md).
+
+| Task cockpit inbox | Cockpit question form |
+|---|---|
+| ![Task cockpit inbox](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/cockpit-phone-light.png) | ![Cockpit question form](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/cockpit-phone-question.png) |
+
+### Gate pages
+
+The token login (with an opt-in **Device home** button), the device home
+itself, and the first-visit approval wait page.
+
+| Device home | Waiting for approval |
+|---|---|
+| ![Device home](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-home.png) | ![Waiting for approval](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-wait.png) |
+
+## Performance
+
+Fifteen paired local HTTP rounds against a baseline build that **already gzipped** its responses;
+these are cumulative request times, **not LCP or real mobile page-load measurements**.
+
+| Scenario | Baseline → 0.5.0 | Meaning |
+|---|---|---|
+| Cold HTML + 4 entry assets | 42.08 → 25.61 ms; 415,637 → 415,534 B | −39.1% HTTP time, only **0.025% fewer body bytes** |
+| 40 warm static requests | 424.68 → 28.15 ms; upstream requests 40 → 0 | −93.4% HTTP time, not 100% less downstream traffic |
+| 40 conditional requests | Body 0 → 0 B; headers 6,360 → 9,800 B | Both already return 304; candidate avoids upstream but adds metadata |
+| 10 synthetic dynamic JSON requests | 8.82 → 10.25 ms | **16.2% slower** locally; no API caching |
+| Real React components, simulated 60 s | Hidden RPCs 50 → 0; slow visible RPCs 48 → 20 | Normal visible RPCs stay 50; not a battery-life claim |
+
+Full method, same-encoding controls, limits and reproduction:
+[English benchmark](./docs/performance-benchmark.md) ·
+[中文完整报告](./docs/performance-benchmark.zh.md).
+
+## Testing
 
 ```sh
 pnpm install
@@ -577,8 +561,43 @@ interface; the raw routes are rarely needed. For example, recent audit
 events can be read with `GET /dsh-reverse-proxy/audit?limit=50&event=login.ok`
 from the local control surface.
 
-## Contributing · Security · License
+## Contributing
 
-- [CONTRIBUTING.md](./CONTRIBUTING.md)
-- [SECURITY.md](./SECURITY.md)
-- [MIT](./LICENSE) © 2026 [JUANWANG-BUAA](https://github.com/JUANWANG-BUAA)
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to work on the code, and
+[SECURITY.md](./SECURITY.md) for the threat model and how to report a
+vulnerability.
+
+## License
+
+Copyright 2026 Tianyu (Sky) Lu
+
+Except for the third-party code listed below, this repository is 
+licensed under the Apache License, Version 2.0 (the "License"); you may 
+not use these files except in compliance with the License. You may 
+obtain a copy of the License at
+
+```plaintext
+http://www.apache.org/licenses/LICENSE-2.0
+```
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+### Third-Party Code
+
+This repository includes the following third-party code, which remains under its respective original licenses:
+
+| Code | Included As | License | Copyright | Modified |
+|------|-------------|---------|-----------|----------|
+| [dsh-full-remote](https://github.com/JUANWANG-BUAA/dsh-full-remote) | Forked from | [MIT](LICENSES/dsh-full-remote-MIT.txt) | Copyright (c) 2026 JUANWANG-BUAA | Yes |
+
+All other code in this repository, including changes made to the code 
+above, is licensed under the Apache License, Version 2.0. The commit history of 
+this repository, together with snippets and file headers marked in the 
+source files, identifies which code belongs to which project. Files that 
+contain code from more than one project are subject to all applicable 
+licenses. Contributions to this repository are accepted only under the 
+Apache License, Version 2.0 ("inbound = outbound" principle).

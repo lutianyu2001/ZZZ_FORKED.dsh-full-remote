@@ -53,24 +53,25 @@
     "docs/http-gzip.md",
     "docs/http-gzip.zh.md",
     "README.md",
-    "README.zh.md"
+    "README/README_CN.md",
+    "LICENSES/dsh-full-remote-MIT.txt"
   ],
   "engines": {
     "node": "^22.19.0 || >=24.0.0"
   },
   "packageManager": "pnpm@11.21.0",
-  "license": "MIT",
+  "license": "MIT AND Apache-2.0",
   "author": {
     "name": "JUANWANG-BUAA",
     "url": "https://github.com/JUANWANG-BUAA"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote.git"
+    "url": "git+https://github.com/lutianyu2001/dsh-full-remote.git"
   },
-  "homepage": "https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote#readme",
+  "homepage": "https://github.com/lutianyu2001/dsh-full-remote#readme",
   "bugs": {
-    "url": "https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/issues"
+    "url": "https://github.com/lutianyu2001/dsh-full-remote/issues"
   },
   "keywords": [
     "dsh",

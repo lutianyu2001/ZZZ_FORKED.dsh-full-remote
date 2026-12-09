@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: cover remember credentials and renewal
+ */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import {

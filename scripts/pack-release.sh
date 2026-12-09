@@ -5,6 +5,9 @@
 # release get. OUT_DIR is never lib/, the build's own output, whose files the package takes.
 #
 # Usage: scripts/pack-release.sh [OUT_DIR]
+#
+# SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+# SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 
 out=${1:-release}

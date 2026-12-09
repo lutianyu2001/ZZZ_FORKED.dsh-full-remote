@@ -1,5 +1,12 @@
 /** Host-themed control-room: standard density, Sans controls, Mono counts.
  * No global theme/font ownership: all surfaces inherit Harness light/dark tokens. */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Nino Kroesen
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: shrink the launcher while the phone sidebar is open
+ */
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { ReverseProxyTranslate } from './i18n.ts'
 import type { RemotePendingItem, RemotePendingState, RemoteSessionView } from './pending-source.ts'

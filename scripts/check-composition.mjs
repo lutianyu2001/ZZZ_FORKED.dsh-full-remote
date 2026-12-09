@@ -10,6 +10,12 @@
  * By default the check also applies tests/fixtures/deepseek-harness-auth.cordis.patch.yml
  * so a same-id insert against deepseek-harness-auth fails in CI.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: expect the plugin's row under the id full-remote
+ */
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 

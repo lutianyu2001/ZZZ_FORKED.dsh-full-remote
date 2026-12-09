@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: expect the settings section under the id full-remote
+ */
 import * as Cordis from '@deepseek-ai/cordis'
 import { Context } from '@deepseek-ai/cordis'
 import * as Slots from '@deepseek-ai/dsh-client-ui-slots'

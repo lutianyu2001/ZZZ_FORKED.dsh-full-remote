@@ -6,6 +6,9 @@
 # attaches them to a GitHub pre-release alone.
 #
 # Usage: scripts/publish-npm.sh TARBALL
+#
+# SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+# SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 
 tarball=${1:?usage: scripts/publish-npm.sh TARBALL}

@@ -1,6 +1,13 @@
 /* Reverse-proxy settings section. Matches Plugins / Agent presets:
    18/600 title, 13px intro, grouped fields, `--dsw-alias-*` tokens.
    The shell already pads `.options` by 24px. */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Nino Kroesen
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: style the remembered-device badge
+ */
 
 .copyField,
 .secondaryButton,

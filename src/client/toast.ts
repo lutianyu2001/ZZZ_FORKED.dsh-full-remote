@@ -5,6 +5,12 @@
  * The settings page must not treat that as silence: each `reason` code gets a
  * dedicated, actionable message instead of a raw identifier.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: report an unusable token file
+ */
 import type { ReverseProxyTranslate } from './i18n.ts'
 import type { ProxyStatus } from './types.ts'
 

@@ -7,6 +7,12 @@
  * fallback locale). Page functions are pure: inputs in, HTML string out —
  * nothing touches sockets or stores.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: add the remember-this-device checkbox and row to the gate pages
+ */
 import type { IncomingMessage } from 'node:http'
 import { escapeHtml } from './http-util.ts'
 

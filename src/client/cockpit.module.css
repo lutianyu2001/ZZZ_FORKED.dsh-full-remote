@@ -1,5 +1,11 @@
 /* Control-room, standard density, host theme. Sans UI, Mono metrics.
  * Light/dark roles are Harness --dsw-alias-*; never override global theme. */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: shrink the launcher while the phone sidebar is open
+ */
 .root { position: absolute; inset: 0; z-index: 40; pointer-events: none; font: inherit; color: var(--dsw-alias-label-primary); }
 .root [hidden] { display: none !important; }
 .launcher { position: absolute; right: max(16px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 8px; min-height: 44px; max-width: calc(100% - 32px); padding: 8px 12px; border: 1px solid var(--dsw-alias-border-l3, var(--dsw-alias-border-l2)); border-radius: 12px; background: var(--dsw-alias-bg-layer-3, var(--dsw-alias-bg-base)); color: inherit; font: inherit; font-size: 13px; font-weight: 600; pointer-events: auto; cursor: pointer; }

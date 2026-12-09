@@ -2,6 +2,12 @@
  * types — the control-surface data contracts shared by the API client and
  * the panel components.
  */
+/*
+ * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
+ * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
+ * SPDX-License-Identifier: MIT AND Apache-2.0
+ * Modified by Tianyu (Sky) Lu in 2026: add the remembered-device fields
+ */
 /** One-click Cloudflare quick tunnel state, mirrored from the host. */
 export type TunnelState = 'off' | 'starting' | 'online' | 'error'
 
