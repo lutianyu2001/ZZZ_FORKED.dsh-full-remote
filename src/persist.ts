@@ -12,6 +12,8 @@ import { dirname, join } from 'node:path'
 export interface PersistedState {
   enabled: boolean
   accessToken?: string
+  /** Digest of a token held in `accessTokenFile`; the token itself then stays out of this file. */
+  tokenDigest?: string
   listenHost?: string
   listenPort?: number
   sessions?: unknown[]
@@ -47,6 +49,7 @@ function normalizeState(parsed: unknown): PersistedState {
   const value = parsed as {
     enabled?: unknown
     accessToken?: unknown
+    tokenDigest?: unknown
     listenHost?: unknown
     listenPort?: unknown
     sessions?: unknown
@@ -57,6 +60,9 @@ function normalizeState(parsed: unknown): PersistedState {
     enabled: value?.enabled === true,
     ...(typeof value?.accessToken === 'string' && value.accessToken.length >= 24
       ? { accessToken: value.accessToken }
+      : {}),
+    ...(typeof value?.tokenDigest === 'string' && value.tokenDigest.length > 0 && value.tokenDigest.length <= 64
+      ? { tokenDigest: value.tokenDigest }
       : {}),
     ...(typeof listenHost === 'string'
       && listenHost.length > 0

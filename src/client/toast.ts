@@ -42,6 +42,8 @@ export function toastFromReason(
       return { kind: 'error', text: t('error.rotateSaveFailed') }
     case 'tls-failed':
       return { kind: 'error', text: t('error.tlsFailed') }
+    case 'token-file-invalid':
+      return { kind: 'error', text: t('error.tokenFileInvalid') }
     default:
       return { kind: 'error', text: t('error.unknownReason', { reason }) }
   }

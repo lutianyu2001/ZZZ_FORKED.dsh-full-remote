@@ -18,6 +18,7 @@ import { Config, type RuntimeConfig } from './config.ts'
 import { bootstrapUpstreamCookie, listenProxy, type BackendBrowserAuth, type ProxyServer } from './proxy.ts'
 import { defaultStateFile, readStateDetailed, writeState, type PersistedState } from './persist.ts'
 import { generateAccessToken } from './security.ts'
+import { accessTokenDigest, readAccessTokenFile, writeAccessTokenFile } from './token-file.ts'
 import { createSessionStore } from './sessions.ts'
 import { createTunnelManager, tunnelTrustsForwarding } from './tunnel.ts'
 import {
@@ -162,6 +163,42 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
     saveTimer.unref?.()
   }
 
+  /** The access token lives in a file of the user's, not in the state file. */
+  const tokenFromFile = typeof config.accessTokenFile === 'string' && config.accessTokenFile !== ''
+  /** Why the token file could not be used at the last read; undefined when it was. */
+  let tokenFileError: string | undefined
+
+  /**
+   * Take the token from accessTokenFile. A token other than the one the devices
+   * signed in with signs them all out, as a rotation does. False when the file
+   * cannot be used: the proxy must not start then, least of all on a token the
+   * user never chose.
+   */
+  const syncTokenFile = async (): Promise<boolean> => {
+    if (!tokenFromFile) return true
+    let token
+    try {
+      token = await readAccessTokenFile(config.accessTokenFile)
+    } catch (error) {
+      tokenFileError = asError(error).message
+      ctx.logger.warn(`reverse-proxy: ${tokenFileError}`)
+      return false
+    }
+    tokenFileError = undefined
+    const digest = accessTokenDigest(token)
+    state!.accessToken = token
+    if (state!.tokenDigest === digest) return true
+    const replaced = state!.tokenDigest !== undefined
+    state!.tokenDigest = digest
+    sessionStore!.clear()
+    inviteStore.clear()
+    if (replaced) {
+      void audit.record('token.file-changed')
+      ctx.logger.info('reverse-proxy: the access token in accessTokenFile changed; every device has been signed out')
+    }
+    return true
+  }
+
   const load = (): Promise<RuntimeState> => {
     if (state !== undefined) return Promise.resolve(state)
     // Two concurrent first loads must not parse the state file twice, mint
@@ -175,10 +212,15 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
       }
       // A missing/short token is regenerated. Old device cookies must not
       // survive that — same semantics as an explicit rotate.
-      const regeneratedToken = loaded.accessToken === undefined
-      if (regeneratedToken) {
+      // With accessTokenFile the file decides, below; until it has been read the
+      // state only needs some token, which never reaches a listener.
+      const regeneratedToken = !tokenFromFile && loaded.accessToken === undefined
+      const stateToken = loaded.accessToken
+      if (loaded.accessToken === undefined) {
         loaded.accessToken = generateAccessToken()
       }
+      // Leaving accessTokenFile behind starts over with a token of the state file's own.
+      if (!tokenFromFile) delete loaded.tokenDigest
       state = loaded
       sessionStore = createSessionStore({
         maxSessions: config.maxSessions,
@@ -189,6 +231,12 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
         onChange: scheduleSave,
       })
       if (!regeneratedToken) sessionStore.hydrate(loaded.sessions)
+      if (tokenFromFile) {
+        // A state file written before accessTokenFile was set still holds the old
+        // token: the same value moved into the file keeps every device signed in.
+        if (loaded.tokenDigest === undefined && stateToken !== undefined) loaded.tokenDigest = accessTokenDigest(stateToken)
+        await syncTokenFile()
+      }
       if (!statePersistenceBlocked) await save()
       return loaded
     })()
@@ -204,7 +252,9 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
     try {
       await writeState(statePath, {
         enabled: state.enabled,
-        accessToken: state.accessToken,
+        ...(tokenFromFile
+          ? (state.tokenDigest !== undefined ? { tokenDigest: state.tokenDigest } : {})
+          : { accessToken: state.accessToken }),
         sessions: sessionStore!.serialize(),
         ...(state.listenHost !== undefined ? { listenHost: state.listenHost } : {}),
         ...(state.listenPort !== undefined ? { listenPort: state.listenPort } : {}),
@@ -240,7 +290,7 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
       reachables: reachableHosts(listen.host).map(host => formatHttpUrl(host, listen.port, scheme())),
       wildcard: isWildcardHost(listen.host),
       approvalMode: config.approvalMode,
-      rememberForever: config.rememberDevices && config.rememberMaxAgeSeconds === 0,
+      rememberForever: config.rememberDevices !== false && config.rememberMaxAgeSeconds === 0,
       tls: scheme() === 'https',
       auditLog: audit.enabled,
       trustForwardedFor: config.trustForwardedFor === true,
@@ -304,6 +354,8 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
     }
     const { host, port } = effectiveListen()
     if (statePersistenceBlocked) return failStart('state-invalid')
+    // The file may have been edited since the last start: read it again.
+    if (!(await syncTokenFile())) return failStart('token-file-invalid')
     const backendPort = config.backendPort || ctx.webServer.port
     // A backend pointing at the proxy's own listen address would loop every
     // request back into itself. Refuse loudly instead of spinning.
@@ -393,7 +445,7 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
     }
     void audit.record('proxy.start', { host: bound!.host, port: bound!.port, tls: tls !== undefined })
     ctx.logger.info(`reverse-proxy: listening on ${formatHttpUrl(bound!.host, bound!.port, scheme())}`)
-    if (config.rememberDevices && config.rememberMaxAgeSeconds === 0) {
+    if (config.rememberDevices !== false && config.rememberMaxAgeSeconds === 0) {
       ctx.logger.info('reverse-proxy: rememberMaxAgeSeconds is 0, so remembered devices are never forgotten here; a browser still drops the cookie 400 days after the device last signed in, and a device unused longer than that has to enter the access token again')
     }
     return snapshot()
@@ -408,9 +460,22 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
     const restart = bound !== undefined
     const wasTunnel = tunnelLive()
     const previousToken = state!.accessToken
+    const previousDigest = state!.tokenDigest
     const previousSessions = sessionStore!.serialize()
+    const nextToken = generateAccessToken()
+    // The file is the token's home: when it cannot be rewritten nothing is rotated,
+    // and the entry stays up on the token it has.
+    if (tokenFromFile) {
+      try {
+        await writeAccessTokenFile(config.accessTokenFile, nextToken)
+      } catch (error) {
+        void audit.record('token.rotate-failed')
+        throw new Error(`reverse-proxy: accessTokenFile ${config.accessTokenFile} cannot be rewritten; change the token in the file itself and restart the proxy`, { cause: error })
+      }
+    }
     await teardown()
-    state!.accessToken = generateAccessToken()
+    state!.accessToken = nextToken
+    if (tokenFromFile) state!.tokenDigest = accessTokenDigest(nextToken)
     // Rotation invalidates every device: sessions are independent of the
     // token, so they must be revoked explicitly.
     sessionStore!.clear()
@@ -419,6 +484,11 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
       await save({ required: true })
     } catch (error) {
       state!.accessToken = previousToken
+      if (tokenFromFile) {
+        if (previousDigest === undefined) delete state!.tokenDigest
+        else state!.tokenDigest = previousDigest
+        await writeAccessTokenFile(config.accessTokenFile, previousToken).catch(warn)
+      }
       sessionStore!.hydrate(previousSessions)
       // The listener is already down, and the failed write marked durable
       // state unavailable so start() would refuse ('state-invalid'). Record
@@ -531,6 +601,13 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
     }
   }
 
+  /** Before the token is shown: one held in a file must be the file's, or nothing. */
+  const currentToken = async () => {
+    if (!tokenFromFile || bound !== undefined) return
+    if (!(await syncTokenFile())) throw new Error(`reverse-proxy: ${tokenFileError}`)
+    await save()
+  }
+
   const control = createControlRoutes({
     allowTokenRead: config.allowTokenRead === true,
     audit,
@@ -542,6 +619,7 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
     buildInvite,
     readToken: () => exclusive(async () => {
       await load()
+      await currentToken()
       void audit.record('token.reveal')
       return state!.accessToken
     }),
@@ -613,6 +691,7 @@ export function createRuntime(ctx: RuntimeContext, config: RuntimeConfig, deps: 
     stop: () => exclusive(stop),
     token: () => exclusive(async () => {
       await load()
+      await currentToken()
       return state!.accessToken
     }),
     rotateToken: () => exclusive(rotateToken),

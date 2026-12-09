@@ -921,3 +921,130 @@ describe('runtime self-check', () => {
     assert.notEqual(result.fence.detail, undefined)
   })
 })
+
+describe('access token held in a file', () => {
+  const FILE_TOKEN = 'file-token-0123456789-abcdefghij'
+  const OTHER_TOKEN = 'other-token-0123456789-abcdefghi'
+  const device = () => {
+    const now = Date.now()
+    return { id: 'device1', secretHash: 'hash', label: 'Phone', status: 'active' as const, createdAt: now, lastSeenAt: now }
+  }
+
+  async function setup(token: string | undefined, state?: Parameters<typeof writeState>[1]) {
+    const dir = await mkdtemp(join(tmpdir(), 'dsh-reverse-proxy-token-file-'))
+    cleanups.push(() => rm(dir, { recursive: true, force: true }))
+    const stateFile = join(dir, 'state.json')
+    const tokenFile = join(dir, 'token')
+    if (token !== undefined) await writeFile(tokenFile, token)
+    if (state !== undefined) await writeState(stateFile, state)
+    const open = () => {
+      const runtime = createRuntime(makeContext(), makeConfig(stateFile, { accessTokenFile: tokenFile }))
+      cleanups.push(() => runtime.dispose())
+      return runtime
+    }
+    return { stateFile, tokenFile, open }
+  }
+
+  const deviceIds = async (runtime: Runtime) => {
+    const listed = await call(runtime, { path: '/dsh-reverse-proxy/sessions', method: 'GET', headers: CONTROL })
+    return (listed.body as { sessions: Array<{ id: string }> }).sessions.map(session => session.id)
+  }
+
+  it('uses the file as the token, without its surrounding whitespace, and keeps it out of the state file', async () => {
+    const { stateFile, open } = await setup(`\n  ${FILE_TOKEN}\n`)
+    const runtime = open()
+    assert.equal((await runtime.start()).running, true)
+    assert.equal(await runtime.token(), FILE_TOKEN)
+    const saved = await readFile(stateFile, 'utf8')
+    assert.equal(saved.includes(FILE_TOKEN), false)
+    assert.equal('accessToken' in JSON.parse(saved), false)
+  })
+
+  it('refuses to start on a missing or unusable file instead of making up a token', async () => {
+    for (const content of [undefined, '', 'too-short', `${'a'.repeat(20)} ${'b'.repeat(20)}`]) {
+      const { open } = await setup(content)
+      const runtime = open()
+      const status = await runtime.start()
+      assert.equal(status.running, false)
+      assert.equal(status.reason, 'token-file-invalid')
+      await assert.rejects(() => runtime.token(), /accessTokenFile/)
+    }
+  })
+
+  it('starts once the file has been repaired, with no restart of the host', async () => {
+    const { tokenFile, open } = await setup(undefined)
+    const runtime = open()
+    assert.equal((await runtime.start()).reason, 'token-file-invalid')
+    await writeFile(tokenFile, FILE_TOKEN)
+    const status = await runtime.start()
+    assert.equal(status.running, true)
+    assert.equal(status.reason, undefined)
+    assert.equal(await runtime.token(), FILE_TOKEN)
+  })
+
+  it('keeps devices when the state file’s own token moves into the file unchanged', async () => {
+    const { open } = await setup(FILE_TOKEN, { enabled: false, accessToken: FILE_TOKEN, sessions: [device()] })
+    assert.deepEqual(await deviceIds(open()), ['device1'])
+  })
+
+  it('signs every device out when the file holds another token than they logged in with', async () => {
+    const { open } = await setup(OTHER_TOKEN, { enabled: false, accessToken: FILE_TOKEN, sessions: [device()] })
+    assert.deepEqual(await deviceIds(open()), [])
+  })
+
+  it('notices an edited file at the next start and keeps devices across restarts otherwise', async () => {
+    const { tokenFile, stateFile, open } = await setup(FILE_TOKEN)
+    const first = open()
+    await first.start()
+    await first.dispose()
+    const withDevice = JSON.parse(await readFile(stateFile, 'utf8'))
+    await writeFile(stateFile, JSON.stringify({ ...withDevice, sessions: [device()] }))
+
+    const second = open()
+    assert.deepEqual(await deviceIds(second), ['device1'])
+    await writeFile(tokenFile, OTHER_TOKEN)
+    assert.equal((await second.start()).running, true)
+    assert.equal(await second.token(), OTHER_TOKEN)
+    assert.deepEqual(await deviceIds(second), [])
+  })
+
+  it('writes a rotated token back into the file', async () => {
+    const { tokenFile, stateFile, open } = await setup(FILE_TOKEN)
+    const runtime = open()
+    await runtime.start()
+    const rotated = await runtime.rotateToken()
+    assert.notEqual(rotated.accessToken, FILE_TOKEN)
+    assert.equal((await readFile(tokenFile, 'utf8')).trim(), rotated.accessToken)
+    assert.equal((await readFile(stateFile, 'utf8')).includes(rotated.accessToken), false)
+    if (process.platform !== 'win32') assert.equal((await stat(tokenFile)).mode & 0o777, 0o600)
+
+    const reopened = open()
+    assert.equal(await reopened.token(), rotated.accessToken)
+  })
+
+  it('rotates nothing and stays up when the file cannot be rewritten', async () => {
+    const { tokenFile, open } = await setup(FILE_TOKEN)
+    const runtime = open()
+    await runtime.start()
+    // rename(2) cannot replace a path that became a directory.
+    await rm(tokenFile)
+    await mkdir(tokenFile)
+    await assert.rejects(() => runtime.rotateToken(), /cannot be rewritten/)
+    const status = await runtime.status()
+    assert.equal(status.running, true)
+    assert.equal(await runtime.token(), FILE_TOKEN)
+  })
+
+  it('goes back to a token of the state file’s own when accessTokenFile is unset', async () => {
+    const { stateFile, open } = await setup(FILE_TOKEN)
+    const filed = open()
+    await filed.start()
+    await filed.dispose()
+    const plain = createRuntime(makeContext(), makeConfig(stateFile))
+    cleanups.push(() => plain.dispose())
+    const token = await plain.token()
+    assert.notEqual(token, FILE_TOKEN)
+    assert.equal(JSON.parse(await readFile(stateFile, 'utf8')).accessToken, token)
+    assert.equal('tokenDigest' in JSON.parse(await readFile(stateFile, 'utf8')), false)
+  })
+})

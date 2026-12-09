@@ -32,6 +32,11 @@ Web UI. Please take security issues seriously.
 ## Security model at a glance
 
 - 192-bit access token, stored locally with mode `0600`.
+- With `accessTokenFile` the token is whatever that file holds, so the entry is
+  as strong as the token you put there: at least 24 characters are required,
+  and a generated one is the safer choice. The state file then keeps only a
+  digest of it. Keep the file readable by its owner alone; rotation rewrites it
+  with mode `0600`.
 - Remote browsers exchange the token for an HttpOnly, SameSite session cookie
   carrying a per-device secret; only its hash is stored, so one kicked device
   cannot affect any other.

@@ -19,6 +19,12 @@ documented in this file.
 
 ### Added
 
+- **Access token from a file.** `accessTokenFile` names a file whose content is
+  the access token; it is read when the proxy loads and starts, rotation writes
+  the new token back, and the state file keeps only a digest. A missing or
+  unusable file keeps the proxy from starting with `token-file-invalid`, and a
+  changed token signs every device out.
+
 - **Optional Task cockpit launcher.** Settings → Reverse proxy ends with a
   per-browser switch that hides the cockpit launcher and its panel for that
   browser; a phone that never touched it keeps its cockpit. Hiding it also

@@ -157,6 +157,13 @@ flowchart LR
   credential, and only a hash is persisted. Devices can be renamed or
   revoked from the panel, which also shows each device's source IP
   (at login and most recently seen).
+- Optional `accessTokenFile`: the access token is the content of a file you
+  name (at least 24 characters, no whitespace inside; whitespace around it is
+  ignored) instead of a generated one in the state file. The file is read each
+  time the proxy loads or starts, so editing it and restarting the proxy sets
+  your own token; **Rotate** writes the new token back into it. A missing or
+  unusable file keeps the proxy from starting, and a changed token signs every
+  device out.
 - Optional first-visit approval: a new device waits on a page until it is
   approved from the local panel
 - Phone invite: a QR code or a one-time link (single use, 15-minute
@@ -443,6 +450,7 @@ Common options:
     rememberMaxAgeSeconds: 7776000 # forget a remembered device after 90 days without activity; 0: never (a browser still drops the cookie after 400 unused days)
     auditLog: true
     allowTokenRead: false        # safer default; enable only for local token re-read
+    accessTokenFile: ""          # optional file holding the access token (>= 24 characters); empty: generated and kept in the state file
     cloudflaredPath: ""          # optional path to cloudflared for the one-click tunnel
     tlsCertFile: ""              # optional local HTTPS
     tlsKeyFile: ""
