@@ -88,7 +88,7 @@ or English describing the change, e.g. `修复 …` / `Add …`.
 ## Release notes
 
 Unreleased changes go under an Unreleased heading of `CHANGELOG.md`
-until the next version is cut. The current release is `0.5.0`, targeting Harness `0.2.1-rc.2`.
+until the next version is cut. The current release is `0.5.0`, targeting Harness `0.2.2-rc.5`.
 GitHub release tarballs are the recommended install path; an npm workflow run is
 not proof of registry publication. Verify the exact registry version before
 recommending an npm install.

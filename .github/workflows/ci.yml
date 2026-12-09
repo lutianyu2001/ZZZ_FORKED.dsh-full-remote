@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
 # SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
 # SPDX-License-Identifier: MIT AND Apache-2.0
-# Modified by Tianyu (Sky) Lu in 2026: test against DeepSeek Harness 0.2.1-rc.3
+# Modified by Tianyu (Sky) Lu in 2026: test against DeepSeek Harness 0.2.2-rc.5
 
 name: CI
 
@@ -81,12 +81,12 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Pin the latest DeepSeek Harness release candidate for the real-boot smoke.
-      # dsh-v0.2.1-rc.3 — the release DeepSeek Harness Desktop 0.2.1-rc.3 ships.
+      # dsh-v0.2.2-rc.5 — the release on the npm latest and next dist-tags.
       - name: Fetch DeepSeek Harness checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: deepseek-ai/deepseek-harness
-          ref: 1f81c047fc48fa190a683e469daa699857e9afe8
+          ref: 9c2670d3bce5275e0d1610272958121af87787bb
           path: .harness
           filter: blob:none
 

@@ -11,7 +11,7 @@
  * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
  * SPDX-FileCopyrightText: 2026 Tianyu (Sky) Lu
  * SPDX-License-Identifier: MIT AND Apache-2.0
- * Modified by Tianyu (Sky) Lu in 2026: build against DeepSeek Harness 0.2.1-rc.3
+ * Modified by Tianyu (Sky) Lu in 2026: build against DeepSeek Harness 0.2.2-rc.5
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -19,10 +19,10 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HARNESS_REPO = 'https://github.com/deepseek-ai/deepseek-harness.git'
-// Verified against DeepSeek Harness 0.2.1-rc.3
-// (`packages/client/*` 0.2.1-rc.3, browser-session auth + queue ModuleLoader,
+// Verified against DeepSeek Harness 0.2.2-rc.5
+// (`packages/client/*` 0.2.2-rc.5, browser-session auth + queue ModuleLoader,
 // uiSession pending-interaction registry, Remote access snapshots).
-const HARNESS_COMMIT = '1f81c047fc48fa190a683e469daa699857e9afe8'
+const HARNESS_COMMIT = '9c2670d3bce5275e0d1610272958121af87787bb'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const sibling = join(dirname(root), 'deepseek-harness')

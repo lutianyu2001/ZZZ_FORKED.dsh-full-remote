@@ -5,11 +5,11 @@ the Harness `webServer` and Host `connection` services plus the 0.2 client
 packages it declares in `dsh.client.inject` (`dsh-api-session-controller`,
 `dsh-client-ui-session`, `dsh-client-ui-workspace`, `dsh-client-ui-approval`,
 `dsh-client-ui-user-questions`, `dsh-client-ui-settings`). Its only peer
-dependency is `@deepseek-ai/cordis ~4.0.5` — the official 0.2 convention for
-client plugins. It is verified against DeepSeek Harness **0.2.1-rc.3** (npm
-`next`, the version shipped by DeepSeek Harness Desktop 0.2.1); 0.1.x is no
-longer supported (0.2 removed `@deepseek-ai/dsh-client-runtime` and moved
-pending interactions into the `uiSession` registry). It is not intended for a
+dependency is `@deepseek-ai/cordis ~4.1.0` — the official 0.2 convention for
+client plugins. It is verified against DeepSeek Harness **0.2.2-rc.5** (the npm
+`latest` and `next` dist-tags). 0.1.x is not supported: it has
+`@deepseek-ai/dsh-client-runtime` instead of the 0.2 client packages and keeps
+pending interactions outside the `uiSession` registry. It is not intended for a
 headless profile.
 
 ## 0.5.0 scope

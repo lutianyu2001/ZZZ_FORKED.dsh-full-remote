@@ -535,8 +535,11 @@ describe('cockpit modal focus isolation', () => {
     fireEvent.click(screen.getByRole('button', { name: '返回待办列表' }))
     choosePending(/Second session/)
     expect(document.activeElement).toBe(screen.getByRole('button', { name: '返回待办列表' }))
+    // A draft inside a hidden detail cannot take focus: where the DOM refuses the
+    // call focus stays put, where it allows it the panel takes focus back.
     firstDraft.focus()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: '收起控制台' }))
+    expect(document.activeElement).not.toBe(firstDraft)
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
     host.focus()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: '收起控制台' }))
     expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)

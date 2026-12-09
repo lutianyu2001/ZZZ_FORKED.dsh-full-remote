@@ -240,8 +240,8 @@ and repeatable checks.
 ## Prerequisites
 
 - Node.js `^22.19.0 || >=24`
-- A DeepSeek Harness **web** profile running **0.2** (`0.2.1-rc.3`, the npm
-  `next` dist-tag and the version shipped by DeepSeek Harness Desktop 0.2.1).
+- A DeepSeek Harness **web** profile running **0.2** (`0.2.2-rc.5`, the npm
+  `latest` and `next` dist-tags).
   The plugin depends on the `webServer` and Host `connection` services plus the
   0.2 client services (`uiSession`, `uiWorkspace`, `ui-approval`,
   `ui-user-questions`) and is not intended for headless profiles. 0.1.x is

@@ -13,15 +13,14 @@ documented in this file.
   `full-remote`, so settings under `- id: reverse-proxy` in a profile's
   `cordis.patch.yml` take the new id; the state file, the routes and every
   setting keep their names.
-- **DeepSeek Harness 0.2.1-rc.3 alignment.** `@deepseek-ai/dsh-*` dev
-  dependencies move to `0.2.1-rc.3`; the CI harness checkout and
-  `scripts/bootstrap.mjs` pin `dsh-v0.2.1-rc.3`
-  (`1f81c047fc48fa190a683e469daa699857e9afe8`). `cordis` 4.0.5 and
-  `schemastery` 3.18.5 are unchanged upstream, so the peer range stays.
-- No source-level port was required: rc.3 touches only client packages and the
-  web-app layer (a new `entry-customization` row). The client `connection`
-  handle, `sessions` / `uiSession`, `settings.section`, `shell.overlay` and the
-  Host `webServer` / `connection` seams are unchanged.
+- **DeepSeek Harness 0.2.2-rc.5.** `@deepseek-ai/dsh-*` dev dependencies move
+  to `0.2.2-rc.5`; the CI harness checkout and `scripts/bootstrap.mjs` pin
+  `dsh-v0.2.2-rc.5` (`9c2670d3bce5275e0d1610272958121af87787bb`). The peer
+  range follows Harness to `@deepseek-ai/cordis ~4.1.0`, and `schemastery`
+  to `~3.19.0`. No source change was required.
+- **Development dependencies.** vitest and `@vitest/coverage-v8` 5, jsdom 31,
+  and the latest minor releases of eslint, typescript-eslint, tsdown,
+  playwright and Testing Library.
 
 ### Added
 
