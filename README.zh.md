@@ -1,22 +1,19 @@
 # dsh-full-remote
 
-[![Awesome dsh-plugin](https://awesome.re/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
-[![GitHub Release](https://img.shields.io/github/v/release/JUANWANG-BUAA/dsh-full-remote?style=flat-square)](https://github.com/JUANWANG-BUAA/dsh-full-remote/releases/latest)
-[![CI](https://github.com/JUANWANG-BUAA/dsh-full-remote/actions/workflows/ci.yml/badge.svg)](https://github.com/JUANWANG-BUAA/dsh-full-remote/actions)
+[![GitHub Release](https://img.shields.io/github/v/release/lutianyu2001/ZZZ_FORKED.dsh-full-remote?style=flat-square)](https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/releases/latest)
+[![npm](https://img.shields.io/npm/v/@tianyulu/dsh-full-remote?style=flat-square)](https://www.npmjs.com/package/@tianyulu/dsh-full-remote)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](./LICENSE)
-[![GitHub Repo stars](https://img.shields.io/github/stars/JUANWANG-BUAA/dsh-full-remote?style=flat-square)](https://github.com/JUANWANG-BUAA/dsh-full-remote/stargazers)
-[![GitHub last commit](https://img.shields.io/github/last-commit/JUANWANG-BUAA/dsh-full-remote?style=flat-square)](https://github.com/JUANWANG-BUAA/dsh-full-remote/commits/main)
+[![GitHub Repo stars](https://img.shields.io/github/stars/lutianyu2001/ZZZ_FORKED.dsh-full-remote?style=flat-square)](https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/stargazers)
+[![GitHub last commit](https://img.shields.io/github/last-commit/lutianyu2001/ZZZ_FORKED.dsh-full-remote?style=flat-square)](https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/commits/main)
 [![Node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933?style=flat-square&logo=nodedotjs&logoColor=white)](./package.json)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-plugin-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](https://github.com/JUANWANG-BUAA/dsh-full-remote/pulls)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/pulls)
 
-**已收录进 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)** · DeepSeek Harness 插件
-
-**当前版本：[v0.5.0](https://github.com/JUANWANG-BUAA/dsh-full-remote/releases/tag/v0.5.0)** · 通过 GitHub Releases 分发
+DeepSeek Harness 插件 · npm 包名 [`@tianyulu/dsh-full-remote`](https://www.npmjs.com/package/@tianyulu/dsh-full-remote)
 
 [English](./README.md) | **中文**
 
-`dsh-full-remote` 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的一个插件：它在 Harness Web 服务前放置一层带鉴权的反向代理，使 Web 界面可以通过公网隧道或局域网设备访问，同时保持设置、凭据、目录浏览等特权接口可用。
+`dsh-full-remote` 是 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 的一个插件：它在 Harness Web 服务前放置一层带鉴权的反向代理，使 Web 界面可以通过公网隧道或局域网设备访问，同时保持设置、凭据、目录浏览等特权接口可用。本项目 fork 自 [JUANWANG-BUAA/dsh-full-remote](https://github.com/JUANWANG-BUAA/dsh-full-remote)，独立开发。
 
 ## 0.5.0 新增
 
@@ -41,8 +38,7 @@
 ## 60 秒快速开始
 
 ```sh
-curl -fLO https://github.com/JUANWANG-BUAA/dsh-full-remote/releases/download/v0.5.0/dsh-full-remote-0.5.0.tgz
-dsh plugin --profile web add ./dsh-full-remote-0.5.0.tgz
+dsh plugin --profile web add @tianyulu/dsh-full-remote
 dsh --profile web
 ```
 
@@ -55,11 +51,11 @@ dsh --profile web
 
 | 桌面控制面板 | 手机工作区 |
 |---|---|
-| ![桌面控制面板](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-desktop.png) | ![手机控制面板](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
+| ![桌面控制面板](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-desktop.png) | ![手机控制面板](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
 
 | 任务控制台待办 | 控制台问答表单 |
 |---|---|
-| ![任务控制台待办](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/cockpit-phone-light.png) | ![控制台问答表单](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/cockpit-phone-question.png) |
+| ![任务控制台待办](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/cockpit-phone-light.png) | ![控制台问答表单](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/cockpit-phone-question.png) |
 
 ## 问题
 
@@ -173,15 +169,17 @@ flowchart LR
 ## 安装
 
 ```sh
-curl -fLO https://github.com/JUANWANG-BUAA/dsh-full-remote/releases/download/v0.5.0/dsh-full-remote-0.5.0.tgz
-curl -fLO https://github.com/JUANWANG-BUAA/dsh-full-remote/releases/download/v0.5.0/SHA256SUMS
-shasum -a 256 -c SHA256SUMS
-dsh plugin --profile web add ./dsh-full-remote-0.5.0.tgz
+dsh plugin --profile web add @tianyulu/dsh-full-remote
 dsh --profile web
 ```
 
-当前版本为 **v0.5.0**。npm 发布与 GitHub Release 相互独立，目前 registry
-版本落后；安装或升级本版本时请使用上面的 GitHub 附件。
+npm 上的包名是 `@tianyulu/dsh-full-remote`。如果 profile 里装着上游的
+`dsh-full-remote` 包，先把它移除，因为两个包注册的是同一个插件；状态文件会保留，
+访问令牌和已登录的设备也随之保留：
+
+```sh
+dsh plugin --profile web remove dsh-full-remote
+```
 
 1. 打开 `http://127.0.0.1:3080`。
 2. 打开 **设置 → 反向代理**（左侧导航最后一项）。
@@ -195,8 +193,6 @@ ngrok http 3081
 ```
 
 同一网络内的设备无需隧道，把监听地址设为局域网 IP 即可。
-
-本包原名 `dsh-reverse-proxy`，现已改名为 `dsh-full-remote`。
 
 ## 使用
 
@@ -232,15 +228,13 @@ ngrok http 3081
 
 ### 升级
 
-下载当前 GitHub Release，并把 tarball 添加到现有 web profile：
+把最新版本添加到现有 web profile：
 
 ```sh
-curl -fLO https://github.com/JUANWANG-BUAA/dsh-full-remote/releases/download/v0.5.0/dsh-full-remote-0.5.0.tgz
-dsh plugin --profile web add ./dsh-full-remote-0.5.0.tgz
+dsh plugin --profile web add @tianyulu/dsh-full-remote@latest
 ```
 
-然后重启 `dsh web`。这会把 registry 或旧 tarball 安装的版本替换为
-**v0.5.0**。
+然后重启 `dsh web`。
 
 ## 截图
 
@@ -253,17 +247,17 @@ dsh plugin --profile web add ./dsh-full-remote-0.5.0.tgz
 一键快速隧道、一次性邀请二维码、访问令牌、带来源 IP 的已连接设备
 （行内改名），以及审计查看器。
 
-![反向代理控制面板](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-desktop.png)
+![反向代理控制面板](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-desktop.png)
 
 | 一次性手机邀请（二维码） | 行内改名的已连接设备 |
 |---|---|
-| ![手机邀请](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-invite.png) | ![已连接设备](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-devices.png) |
+| ![手机邀请](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-invite.png) | ![已连接设备](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-devices.png) |
 
 ### 移动端
 
 | 手机登录页 | 移动控制面板 |
 |---|---|
-| ![移动端登录](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-mobile-login.png) | ![移动面板](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
+| ![移动端登录](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-mobile-login.png) | ![移动面板](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
 
 ### 远程确认
 
@@ -271,7 +265,7 @@ dsh plugin --profile web add ./dsh-full-remote-0.5.0.tgz
 
 | 任务控制台待办 | 控制台问答表单 |
 |---|---|
-| ![任务控制台待办](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/cockpit-phone-light.png) | ![控制台问答表单](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/cockpit-phone-question.png) |
+| ![任务控制台待办](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/cockpit-phone-light.png) | ![控制台问答表单](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/cockpit-phone-question.png) |
 
 ### 门面页
 
@@ -279,7 +273,7 @@ dsh plugin --profile web add ./dsh-full-remote-0.5.0.tgz
 
 | 设备主页 | 等待审批 |
 |---|---|
-| ![设备主页](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-home.png) | ![等待审批](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-wait.png) |
+| ![设备主页](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-home.png) | ![等待审批](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-wait.png) |
 
 ## 常用配置
 
@@ -355,8 +349,8 @@ Host/Origin 改写恢复了特权接口，同时也使 Harness 对远程客户�
 ### 从源码构建
 
 ```sh
-pnpm pack
-dsh plugin --profile web add ./dsh-full-remote-0.5.0.tgz
+pnpm pack --pack-destination <OUT_DIR>
+dsh plugin --profile web add <OUT_DIR>/tianyulu-dsh-full-remote-<VERSION>.tgz
 ```
 
 git 安装会执行 `prepare` 构建，pnpm ≥ 10 需要放行：

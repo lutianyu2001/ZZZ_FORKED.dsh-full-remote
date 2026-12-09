@@ -7,6 +7,10 @@ documented in this file.
 
 ### Changed
 
+- **The npm package is `@tianyulu/dsh-full-remote`.** Install it with
+  `dsh plugin --profile web add @tianyulu/dsh-full-remote`; a profile that holds
+  the `dsh-full-remote` package removes that one first. The plugin id
+  (`reverse-proxy`), the state file and every setting keep their names.
 - **DeepSeek Harness 0.2.1-rc.3 alignment.** `@deepseek-ai/dsh-*` dev
   dependencies move to `0.2.1-rc.3`; the CI harness checkout and
   `scripts/bootstrap.mjs` pin `dsh-v0.2.1-rc.3`

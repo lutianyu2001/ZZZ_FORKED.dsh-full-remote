@@ -1,18 +1,15 @@
 # dsh-full-remote
 
-[![Awesome dsh-plugin](https://awesome.re/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
-[![GitHub Release](https://img.shields.io/github/v/release/JUANWANG-BUAA/dsh-full-remote?style=flat-square)](https://github.com/JUANWANG-BUAA/dsh-full-remote/releases/latest)
-[![CI](https://github.com/JUANWANG-BUAA/dsh-full-remote/actions/workflows/ci.yml/badge.svg)](https://github.com/JUANWANG-BUAA/dsh-full-remote/actions)
+[![GitHub Release](https://img.shields.io/github/v/release/lutianyu2001/ZZZ_FORKED.dsh-full-remote?style=flat-square)](https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/releases/latest)
+[![npm](https://img.shields.io/npm/v/@tianyulu/dsh-full-remote?style=flat-square)](https://www.npmjs.com/package/@tianyulu/dsh-full-remote)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](./LICENSE)
-[![GitHub Repo stars](https://img.shields.io/github/stars/JUANWANG-BUAA/dsh-full-remote?style=flat-square)](https://github.com/JUANWANG-BUAA/dsh-full-remote/stargazers)
-[![GitHub last commit](https://img.shields.io/github/last-commit/JUANWANG-BUAA/dsh-full-remote?style=flat-square)](https://github.com/JUANWANG-BUAA/dsh-full-remote/commits/main)
+[![GitHub Repo stars](https://img.shields.io/github/stars/lutianyu2001/ZZZ_FORKED.dsh-full-remote?style=flat-square)](https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/stargazers)
+[![GitHub last commit](https://img.shields.io/github/last-commit/lutianyu2001/ZZZ_FORKED.dsh-full-remote?style=flat-square)](https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/commits/main)
 [![Node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933?style=flat-square&logo=nodedotjs&logoColor=white)](./package.json)
 [![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-plugin-4D6BFE?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](https://github.com/JUANWANG-BUAA/dsh-full-remote/pulls)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square)](https://github.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/pulls)
 
-**Listed in [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)** · DeepSeek Harness plugin
-
-**Current release: [v0.5.0](https://github.com/JUANWANG-BUAA/dsh-full-remote/releases/tag/v0.5.0)** · Distributed through GitHub Releases
+DeepSeek Harness plugin · on npm as [`@tianyulu/dsh-full-remote`](https://www.npmjs.com/package/@tianyulu/dsh-full-remote)
 
 **English** | [中文](./README.zh.md)
 
@@ -21,7 +18,9 @@
 places an authenticated reverse proxy in front of the Harness Web server,
 so the Web UI can be used through a public tunnel or from a device on the
 local network while privileged APIs such as settings, credentials, and
-directory browsing remain available.
+directory browsing remain available. This is a fork of
+[JUANWANG-BUAA/dsh-full-remote](https://github.com/JUANWANG-BUAA/dsh-full-remote),
+developed on its own.
 
 ## New in 0.5.0
 
@@ -52,8 +51,7 @@ Full method, same-encoding controls, limits and reproduction:
 ## 60-second quick start
 
 ```sh
-curl -fLO https://github.com/JUANWANG-BUAA/dsh-full-remote/releases/download/v0.5.0/dsh-full-remote-0.5.0.tgz
-dsh plugin --profile web add ./dsh-full-remote-0.5.0.tgz
+dsh plugin --profile web add @tianyulu/dsh-full-remote
 dsh --profile web
 ```
 
@@ -70,11 +68,11 @@ to the Internet. For composition details, see
 
 | Desktop control panel | Mobile workspace |
 |---|---|
-| ![Desktop control panel](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-desktop.png) | ![Mobile control panel](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
+| ![Desktop control panel](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-desktop.png) | ![Mobile control panel](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
 
 | Task cockpit inbox | Cockpit question form |
 |---|---|
-| ![Task cockpit inbox](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/cockpit-phone-light.png) | ![Cockpit question form](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/cockpit-phone-question.png) |
+| ![Task cockpit inbox](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/cockpit-phone-light.png) | ![Cockpit question form](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/cockpit-phone-question.png) |
 
 ## Problem
 
@@ -294,16 +292,18 @@ and repeatable checks.
 ## Installation
 
 ```sh
-curl -fLO https://github.com/JUANWANG-BUAA/dsh-full-remote/releases/download/v0.5.0/dsh-full-remote-0.5.0.tgz
-curl -fLO https://github.com/JUANWANG-BUAA/dsh-full-remote/releases/download/v0.5.0/SHA256SUMS
-shasum -a 256 -c SHA256SUMS
-dsh plugin --profile web add ./dsh-full-remote-0.5.0.tgz
+dsh plugin --profile web add @tianyulu/dsh-full-remote
 dsh --profile web
 ```
 
-The current release is **v0.5.0**. npm publication is separate and currently
-lags behind the GitHub release, so use the attached tarball above when
-installing or upgrading this version.
+The package is `@tianyulu/dsh-full-remote` on npm. A profile that has the
+original `dsh-full-remote` package installed drops it first, since both
+register the same plugin; the state file, and with it the access token and
+the devices, is kept:
+
+```sh
+dsh plugin --profile web remove dsh-full-remote
+```
 
 1. Open `http://127.0.0.1:3080`.
 2. Open **Settings → Reverse proxy** (last entry in the left navigation).
@@ -318,9 +318,6 @@ ngrok http 3081
 
 For devices on the same network, set the listen address to a LAN IP
 instead of using a tunnel.
-
-The package was previously published as `dsh-reverse-proxy`; that legacy name
-is deprecated. Install `dsh-full-remote` for new deployments.
 
 ## Usage
 
@@ -366,16 +363,13 @@ is running.
 
 ### Upgrade
 
-Download the current GitHub release and add its tarball to the existing web
-profile:
+Add the newest version to the existing web profile:
 
 ```sh
-curl -fLO https://github.com/JUANWANG-BUAA/dsh-full-remote/releases/download/v0.5.0/dsh-full-remote-0.5.0.tgz
-dsh plugin --profile web add ./dsh-full-remote-0.5.0.tgz
+dsh plugin --profile web add @tianyulu/dsh-full-remote@latest
 ```
 
-Then restart `dsh web`. This replaces an older registry-installed or tarball
-version with **v0.5.0**.
+Then restart `dsh web`.
 
 ### Language
 
@@ -393,17 +387,17 @@ address, recommended setup, tunnel target, one-click quick tunnel,
 one-time invite QR, access token, connected devices with source IPs
 (inline rename), and the audit viewer.
 
-![Reverse proxy control panel](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-desktop.png)
+![Reverse proxy control panel](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-desktop.png)
 
 | One-time phone invite (QR) | Connected devices with inline rename |
 |---|---|
-| ![Phone invite](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-invite.png) | ![Connected devices](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-devices.png) |
+| ![Phone invite](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-invite.png) | ![Connected devices](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-devices.png) |
 
 ### Mobile
 
 | Login page | Control panel |
 |---|---|
-| ![Mobile login](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-mobile-login.png) | ![Mobile panel](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
+| ![Mobile login](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-mobile-login.png) | ![Mobile panel](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
 
 ### Remote confirmation
 
@@ -413,7 +407,7 @@ real-host acceptance provenance and limitations are in [cockpit validation](./do
 
 | Task cockpit inbox | Cockpit question form |
 |---|---|
-| ![Task cockpit inbox](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/cockpit-phone-light.png) | ![Cockpit question form](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/cockpit-phone-question.png) |
+| ![Task cockpit inbox](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/cockpit-phone-light.png) | ![Cockpit question form](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/cockpit-phone-question.png) |
 
 ### Gate pages
 
@@ -422,7 +416,7 @@ itself, and the first-visit approval wait page.
 
 | Device home | Waiting for approval |
 |---|---|
-| ![Device home](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-home.png) | ![Waiting for approval](https://raw.githubusercontent.com/JUANWANG-BUAA/dsh-full-remote/main/docs/screenshots/preview-wait.png) |
+| ![Device home](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-home.png) | ![Waiting for approval](https://raw.githubusercontent.com/lutianyu2001/ZZZ_FORKED.dsh-full-remote/main/docs/screenshots/preview-wait.png) |
 
 ## Configuration
 
@@ -550,8 +544,8 @@ from the internet:
 ### Build from source
 
 ```sh
-pnpm pack
-dsh plugin --profile web add ./dsh-full-remote-0.5.0.tgz
+pnpm pack --pack-destination <OUT_DIR>
+dsh plugin --profile web add <OUT_DIR>/tianyulu-dsh-full-remote-<VERSION>.tgz
 ```
 
 Git installs run the `prepare` build. On pnpm ≥ 10 allow it:

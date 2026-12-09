@@ -11,10 +11,10 @@
 - id: directory-picker
   disabled: !!js process.env.DSH_FULL_REMOTE_USE_NATIVE_PICKER !== '1'
 # Insert the authenticated reverse proxy into the Web composition.
-# Install with: dsh plugin --profile web add dsh-full-remote
+# Install with: dsh plugin --profile web add @tianyulu/dsh-full-remote
 - insert:
     - id: reverse-proxy
-      name: dsh-full-remote
+      name: '@tianyulu/dsh-full-remote'
       config:
         listenHost: 127.0.0.1
         listenPort: 3081
