@@ -1,8 +1,8 @@
 /**
- * i18n — the settings page's zh/en copy tokens.
+ * i18n — the reverse-proxy page's zh/en copy tokens.
  *
- * Registered into the OPTIONAL dsh-client-locale service; without it the
- * page follows the browser language. An explicit browser preference wins.
+ * Registered into the host locale service so every text follows the active
+ * DeepSeek Harness language; the plugin keeps no language control of its own.
  */
 /*
  * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
@@ -11,23 +11,26 @@
  * SPDX-License-Identifier: MIT AND Apache-2.0
  * Modified by Tianyu (Sky) Lu in 2026: add the strings for remembered devices and the token file
  */
-import { browserLanguage, createLanguageController, type LanguageController } from './language.ts'
 import type { Context } from '@deepseek-ai/cordis'
 
+/** The page language follows the DeepSeek Harness locale; this only picks the
+ *  fallback dictionary used when the host locale service is somehow absent. */
+function browserLanguage(): 'en' | 'zh' {
+  return typeof navigator !== 'undefined'
+    && /^zh(?:-|$)/i.test(navigator.languages?.[0] || navigator.language)
+    ? 'zh' : 'en'
+}
+
 /**
- * Client-side dictionary for the reverse-proxy settings section.
- *
- * The locale service (`@deepseek-ai/dsh-client-locale`) is OPTIONAL: when the
- * host composition provides it, the dictionary is registered and every text
- * follows the active DeepSeek Harness locale; otherwise the page falls back
- * to the browser language (English for non-Chinese browsers).
+ * Client-side dictionary for the reverse-proxy page, registered into the host
+ * locale service so every text follows the active DeepSeek Harness language.
  */
 export const NS = 'reverse-proxy'
 
 export const zh = {
-  'language.label': '语言 / Language',
-  'language.auto': '自动（跟随 Harness / 浏览器）',
   'action.label': '反向代理',
+  'tab.console': '控制台',
+  'tab.settings': '设置',
   'section.title': '反向代理',
   'section.intro': '发布一个受令牌保护的本地入口，把任意隧道指到下方地址即可远程使用 DeepSeek Harness。',
   'status.running': '代理正在运行',
@@ -36,6 +39,7 @@ export const zh = {
   'status.runningHint': '现在可以让任意 tunnel 指向下方本地端点。',
   'status.stoppedHint': '启动后会创建受令牌保护的本地入口。',
   'status.loadingHint': '正在从本机控制面加载代理状态。',
+  'status.localOnly': '仅本机可修改',
   'listen.label': '发布地址',
   'listen.description': '指定反向代理发布的 IP 与端口。端口填 0 表示自动选择空闲端口；修改后正在运行的代理会自动重启并生效。',
   'listen.host': 'IP / 主机',
@@ -200,13 +204,9 @@ export const zh = {
   'cockpit.pending': '待我处理',
   'cockpit.sessions': '会话',
   'cockpit.running': '运行中',
-  'cockpit.stopped': '未运行',
   'cockpit.recent': '最近打开',
-  'cockpit.unknown': '状态未知',
-  'cockpit.review': '有停止动态待查看',
   'cockpit.empty': '暂时没有待办',
   'cockpit.emptyHint': '需要审批、回答问题或评审计划时，会出现在这里。',
-  'cockpit.emptySessions': '最近的会话快照为空。',
   'cockpit.loading': '等待首次会话列表…',
   'cockpit.refresh': '刷新状态',
   'cockpit.refreshing': '正在请求刷新…',
@@ -249,12 +249,14 @@ export const zh = {
   'interact.question.unanswered': '请先选择或输入答案。',
   'interact.plan.approve': '批准计划',
   'interact.plan.decline': '拒绝计划',
+  'console.pendingHeading': '待我处理',
+  'console.localOnly': '反向代理的配置只能在本机修改，远程访问时下面的设置为只读。',
 } as const
 
 export const en: Record<keyof typeof zh, string> = {
-  'language.label': 'Language / 语言',
-  'language.auto': 'Auto (Harness / browser)',
   'action.label': 'Reverse proxy',
+  'tab.console': 'Console',
+  'tab.settings': 'Settings',
   'section.title': 'Reverse proxy',
   'section.intro': 'Publish a token-gated local entry point. Point any tunnel at the address below to use DeepSeek Harness remotely.',
   'status.running': 'Proxy is running',
@@ -263,6 +265,7 @@ export const en: Record<keyof typeof zh, string> = {
   'status.runningHint': 'You can now point any tunnel at the local endpoint below.',
   'status.stoppedHint': 'Starting it creates a token-protected local entry point.',
   'status.loadingHint': 'Reading proxy status from the local control surface.',
+  'status.localOnly': 'Editable on the local machine only',
   'listen.label': 'Listen address',
   'listen.description': 'IP and port the reverse proxy publishes. Port 0 picks a free port; changing the address restarts a running proxy automatically.',
   'listen.host': 'IP / host',
@@ -427,13 +430,9 @@ export const en: Record<keyof typeof zh, string> = {
   'cockpit.pending': 'Needs you',
   'cockpit.sessions': 'Sessions',
   'cockpit.running': 'Running',
-  'cockpit.stopped': 'Not running',
   'cockpit.recent': 'Last opened',
-  'cockpit.unknown': 'Status unknown',
-  'cockpit.review': 'Stopped activity to review',
   'cockpit.empty': 'Nothing needs you right now',
   'cockpit.emptyHint': 'Approvals, questions and plan reviews will appear here.',
-  'cockpit.emptySessions': 'The last session snapshot is empty.',
   'cockpit.loading': 'Waiting for the first session list…',
   'cockpit.refresh': 'Refresh status',
   'cockpit.refreshing': 'Requesting a refresh…',
@@ -476,6 +475,8 @@ export const en: Record<keyof typeof zh, string> = {
   'interact.question.unanswered': 'Choose or type an answer first.',
   'interact.plan.approve': 'Approve plan',
   'interact.plan.decline': 'Decline plan',
+  'console.pendingHeading': 'Needs you',
+  'console.localOnly': 'Reverse-proxy settings can only be changed on the local machine; they are read-only when accessed remotely.',
 }
 
 export type ReverseProxyTranslate = (key: keyof typeof zh, params?: Record<string, unknown>) => string
@@ -490,24 +491,28 @@ export function translatorFor(dict: Record<keyof typeof zh, string>): ReversePro
   }
 }
 
-/** Explicit preference wins over the optional host locale and browser fallback. */
+/** The host locale service: plugins register their dictionaries and bind a
+ *  translator that follows the active DeepSeek Harness language. */
+type LocaleService = {
+  register(ns: string, dicts: { zh: Record<string, string>, en: Record<string, string> }): (() => void) | void
+  bind(ns: string): ReverseProxyTranslate
+}
+
+/**
+ * Register the dictionaries into the host locale service and return a translator
+ * that follows the Harness language. The plugin keeps no language control of its
+ * own; the browser dictionary is a fallback for a host that lacks the service.
+ */
 export function bindTranslate(ctx: Context): {
   t: ReverseProxyTranslate
-  language: LanguageController
   dispose: () => void
 } {
-  const language = createLanguageController()
-  const locale = ctx.get('locale')
+  const locale = ctx.get('locale') as LocaleService | undefined
   const unregister = locale?.register(NS, { zh: { ...zh }, en: { ...en } })
-  const bound = locale?.bind(NS) as ReverseProxyTranslate | undefined
-  const dictionaries = { zh: translatorFor(zh), en: translatorFor(en) }
+  const bound = locale?.bind(NS)
+  const fallback = translatorFor(browserLanguage() === 'zh' ? zh : en)
   return {
-    language,
-    t: (key, params) => {
-      const selected = language.getPreference()
-      if (selected === 'auto' && bound !== undefined) return bound(key, params)
-      return dictionaries[selected === 'auto' ? browserLanguage() : selected](key, params)
-    },
-    dispose: () => { language.dispose(); unregister?.() },
+    t: (key, params) => (bound !== undefined ? bound(key, params) : fallback(key, params)),
+    dispose: () => { unregister?.() },
   }
 }

@@ -18,12 +18,85 @@
   touch-action: manipulation;
 }
 
+/* The host stretches a main-slot's direct child to full width, so the page
+   fills the area and scrolls; the content column inside it carries the width
+   bound (the host's stretch rule does not reach a nested element). */
+.page {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px clamp(12px, 3%, 32px) 32px;
+  color: var(--dsw-alias-label-primary);
+}
+.pageColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.pageTabs {
+  display: flex;
+  gap: 2px;
+  margin: -2px 0 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pageTabs::-webkit-scrollbar {
+  display: none;
+}
+.pageTabs button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  padding: 10px 12px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pageTabs button:hover {
+  color: var(--dsw-alias-label-primary);
+}
+.pageTabs button[aria-selected="true"] {
+  color: var(--dsw-alias-label-primary);
+  border-bottom-color: var(--dsw-alias-brand-primary);
+  font-weight: 600;
+}
+
 .section {
   display: flex;
   flex-direction: column;
   gap: 10px;
   max-width: 720px;
   color: var(--dsw-alias-label-primary);
+}
+.lockedBody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lockedBody:disabled { opacity: 0.55; }
+.lockedBanner {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .title {
@@ -846,25 +919,6 @@ button:disabled {
   .auditRow {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.language {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.language select {
-  max-width: 100%;
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-layer-3);
-  color: inherit;
-  font: inherit;
 }
 
 .cockpitToggle {

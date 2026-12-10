@@ -1,14 +1,10 @@
 /**
- * Client entry — settings section + control API for the Web UI.
+ * Client entry — the reverse-proxy page and its loopback control API.
  *
- * Registers one official slot (`settings.section`, order 30: after General,
- * Models, Plugins, Agent presets) and wires the loopback control API.
- * The locale service is OPTIONAL: present, the page follows the active
- * DSh locale; absent, it follows the browser language. A saved plugin override wins.
- *
- * Also registers a `shell.overlay` confirmation sheet so a remote/mobile
- * browser can answer userQuestions and tool approvals that would otherwise
- * only appear in the host conversation composer.
+ * Registers a left-sidebar entry (`sidebar.panellist`) and the page it opens
+ * (`main`, key `full-remote`): the cross-session task console at the top, and
+ * below it, on a local browser, the full reverse-proxy settings. Every text
+ * follows the active DeepSeek Harness language through the host locale service.
  */
 /*
  * SPDX-FileCopyrightText: 2026 JUANWANG-BUAA
@@ -25,26 +21,30 @@ import type { UiWorkspace } from '@deepseek-ai/dsh-client-ui-workspace/client'
 // and the `settings.section` slot types.
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { RemoteSection } from './RemoteSection.tsx'
-import { InteractionOverlay } from './InteractionOverlay.tsx'
+import { RemotePanel } from './RemotePanel.tsx'
+import { ReverseProxyIcon } from './ReverseProxyIcon.tsx'
 import { createPendingSource } from './pending-source.ts'
 import { createCockpitConnection, type ConnectionSourceHandle } from './cockpit-connection.ts'
 import { bindTranslate } from './i18n.ts'
-import { createCockpitPreference } from './cockpit-preference.ts'
+import { isLoopbackHost } from '../hosts.ts'
 import type { AuditResult, InviteResult, ProxyApi, ProxyStatus, SelfCheckResult, SessionInfo } from './types.ts'
 import { CONTROL_HEADER, CONTROL_HEADER_VALUE, CONTROL_PREFIX } from '../control.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotMap {
-    'settings.section': {
+    'sidebar.panellist': {
       kind: 'list'
       scope: 'root'
-      owner: { close: () => void }
+      owner: { size?: number, active?: boolean }
+    }
+    'main': {
+      kind: 'keyed'
+      scope: 'root'
     }
   }
 }
 
-export const inject = ['slots', 'sessions', 'uiSession']
+export const inject = ['slots', 'sessions', 'uiSession', 'locale']
 
 /**
  * Map a control-surface HTTP failure to the Error `toastFromCaught` already
@@ -137,17 +137,22 @@ export function apply(ctx: Context): void {
   // 0.2 removed the client `settingsScope` service, so there is no later
   // binder to wrap here.
   const api = createApi()
-  const { t, language, dispose } = bindTranslate(ctx)
+  const { t, dispose } = bindTranslate(ctx)
   if (dispose !== undefined) ctx.effect(() => dispose)
-  const cockpit = createCockpitPreference()
-  ctx.effect(() => () => cockpit.dispose())
-  ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section',
+  // The host serves the Web UI over loopback; a LAN/tunnel client reaches a
+  // non-loopback hostname. The control API is refused off loopback, so the
+  // config half of the page is shown only when this browser is local.
+  const isLoopback = isLoopbackHost(window.location.hostname)
+
+  // Left sidebar entry: one icon that opens the reverse-proxy page.
+  ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+    name: 'sidebar.panellist',
     id: 'full-remote',
     order: 30,
     label: () => t('action.label'),
-    inject: () => ({ api, t, language, cockpit }),
-  }, RemoteSection))
+    inject: () => ({ t }),
+  }, ReverseProxyIcon))
+
   ctx.inject(['sessions', 'uiSession', 'connection', 'uiWorkspace'], (scope: Context) => {
     const sessions = scope.get('sessions') as ISessions | undefined
     const uiSession = scope.get('uiSession') as UiSession | undefined
@@ -161,23 +166,19 @@ export function apply(ctx: Context): void {
       // refresh() can resolve without a fresh baseline: this is only a projection.
       source.refresh()
     })
-    scope.effect(() => () => { connection.dispose(); source.dispose() }, 'reverse-proxy: cockpit')
-    scope.slots.inject('shell.overlay', () => scope.slots.register({
-      name: 'shell.overlay',
-      id: 'reverse-proxy-interact',
-      order: 40,
+    scope.effect(() => () => { connection.dispose(); source.dispose() }, 'reverse-proxy: console')
+    scope.slots.inject('main', () => scope.slots.register({
+      name: 'main',
+      key: 'full-remote',
       inject: () => ({
+        api,
         t,
-        language,
-        cockpit,
         connection,
+        source,
+        isLoopback,
         canOpenSession: workspace !== undefined,
         openSession: (id: string) => { workspace?.openSession(id as SessionId) },
-        answerApproval: (key: string, outcome: 'allowed-once' | 'rejected') => source.answerApproval(key, outcome),
-        answerQuestion: source.answerQuestion,
-        cancelQuestion: source.cancelQuestion,
-        hooks: { remotePending: source },
       }),
-    }, InteractionOverlay))
+    }, RemotePanel))
   })
 }

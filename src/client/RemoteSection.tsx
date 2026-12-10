@@ -11,14 +11,11 @@
  * SPDX-License-Identifier: MIT AND Apache-2.0
  * Modified by Tianyu (Sky) Lu in 2026: pass the remember-forever status to the devices section
  */
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AuditResult, InviteResult, ProxyApi, ProxyStatus, SelfCheckResult, SessionInfo, TunnelStatus } from './types.ts'
 import { DevicesSection } from './DevicesSection.tsx'
-import { useCockpitVisible, type CockpitPreference } from './cockpit-preference.ts'
 import { createVisibilityPolling } from './visibility-polling.ts'
 import type { ReverseProxyTranslate } from './i18n.ts'
-import { useLanguage, type LanguageController } from './language.ts'
 import { PanelToast } from './PanelToast.tsx'
 import { ReverseProxyIcon } from './ReverseProxyIcon.tsx'
 import { SectionIcon } from './SectionIcon.tsx'
@@ -26,9 +23,14 @@ import { toastFromCaught, toastFromReason, toastFromStatus, toastFromTunnelDetai
 import { isLoopbackHost, isWildcardHost } from '../hosts.ts'
 import css from './remote.module.css'
 
-export type RemoteSectionProps =
-  & PropsRuntime<'settings.section'>
-  & { api: ProxyApi, t: ReverseProxyTranslate, language?: LanguageController, cockpit?: CockpitPreference }
+export type RemoteSectionProps = {
+  api: ProxyApi
+  t: ReverseProxyTranslate
+  /** Embedded under the sidebar page: the wrapper owns the title. */
+  embedded?: boolean
+  /** Off-loopback: the control API is refused, so show the settings read-only and disabled. */
+  locked?: boolean
+}
 
 /** Only render QR SVG that looks like our own generator output. */
 function safeQrSvg(svg: string | undefined) {
@@ -60,10 +62,7 @@ function CopyField(props: {
   )
 }
 
-export function RemoteSection({ api, t, language, cockpit }: RemoteSectionProps) {
-  useLanguage(language)
-  const cockpitOn = useCockpitVisible(cockpit)
-  const cockpitDescriptionId = useId()
+export function RemoteSection({ api, t, embedded, locked }: RemoteSectionProps) {
   const [status, setStatus] = useState<ProxyStatus>()
   const [accessToken, setAccessToken] = useState<string>()
   const [busyKind, setBusyKind] = useState<'start' | 'stop' | 'listen' | 'token' | 'check' | 'invite' | 'device' | 'tunnel' | undefined>()
@@ -108,6 +107,9 @@ export function RemoteSection({ api, t, language, cockpit }: RemoteSectionProps)
 
   useEffect(() => {
     mounted.current = true
+    // Off loopback the host refuses every control call; do not fetch or poll —
+    // the page is shown read-only instead of churning 403s into error toasts.
+    if (locked === true) return () => { mounted.current = false }
     let active = true
     let pollFailed = false
     setToast(undefined)
@@ -146,7 +148,7 @@ export function RemoteSection({ api, t, language, cockpit }: RemoteSectionProps)
       mounted.current = false
       stopSessions()
     }
-  }, [api, t])
+  }, [api, t, locked])
 
   // Follow the tunnel while it is starting or online: starting → online gets
   // a success toast, and a later exit/error surfaces instead of going quiet.
@@ -419,12 +421,16 @@ export function RemoteSection({ api, t, language, cockpit }: RemoteSectionProps)
   const checkLabel = busyKind === 'check' ? t('check.running') : t('check.run')
   const inviteLabel = busyKind === 'invite' ? t('busy') : t('invite.generate')
   const listenLabel = busyKind === 'listen' ? t('busy') : t('listen.apply')
-  const heroTitle = !statusReady
-    ? t('status.loading')
-    : running ? t('status.running') : t('status.stopped')
-  const heroHint = !statusReady
-    ? t('status.loadingHint')
-    : running ? t('status.runningHint') : t('status.stoppedHint')
+  const heroTitle = locked === true
+    ? t('status.localOnly')
+    : !statusReady
+      ? t('status.loading')
+      : running ? t('status.running') : t('status.stopped')
+  const heroHint = locked === true
+    ? t('console.localOnly')
+    : !statusReady
+      ? t('status.loadingHint')
+      : running ? t('status.runningHint') : t('status.stoppedHint')
   const qrSvg = safeQrSvg(invite?.qrSvg)
 
   const fenceDetail = check === undefined
@@ -470,7 +476,7 @@ export function RemoteSection({ api, t, language, cockpit }: RemoteSectionProps)
 
   // The hero strip answers "is it up, where, and how open" without scrolling.
   const listenEndpoint = status?.listen === undefined
-    ? t('status.loading')
+    ? (locked === true ? '—' : t('status.loading'))
     : `${status.listen.host}:${status.listen.port}`
   const approvalLabel = status?.approvalMode === true ? t('meta.on') : t('meta.off')
   const tlsLabel = status?.tls === true ? t('meta.on') : t('meta.off')
@@ -501,30 +507,24 @@ export function RemoteSection({ api, t, language, cockpit }: RemoteSectionProps)
 
   return (
     <div className={css.section} data-shot="section">
-      <div className={css.pageHead}>
-        <div>
-          <h2 className={css.title}>{t('section.title')}</h2>
-          <p className={css.intro}>{t('section.intro')}</p>
+      {embedded !== true && (
+        <div className={css.pageHead}>
+          <div>
+            <h2 className={css.title}>{t('section.title')}</h2>
+            <p className={css.intro}>{t('section.intro')}</p>
+          </div>
         </div>
-        {language !== undefined && (
-          <label className={css.language}>
-            {t('language.label')}{' '}
-            <select value={language.getPreference()} onChange={event => {
-              const value = event.target.value
-              if (value === 'auto' || value === 'en' || value === 'zh') language.setPreference(value)
-            }}>
-              <option value="auto">{t('language.auto')}</option>
-              <option value="en">English</option>
-              <option value="zh">中文</option>
-            </select>
-          </label>
-        )}
-      </div>
+      )}
 
       {toast !== undefined && (
         <PanelToast key={toast.id} toast={toast} t={t} onDismiss={dismissToast} />
       )}
 
+      {locked === true && (
+        <p className={css.lockedBanner} role="note">{t('console.localOnly')}</p>
+      )}
+
+      <fieldset className={css.lockedBody} disabled={locked === true}>
       <div className={css.hero} data-shot="hero">
         <div className={css.heroMain}>
           <span className={css.brand} data-online={running ? 'true' : undefined}>
@@ -881,29 +881,8 @@ export function RemoteSection({ api, t, language, cockpit }: RemoteSectionProps)
           )}
         </div>
       </section>
+      </fieldset>
 
-      {cockpit !== undefined && (
-        <section className={css.card} data-shot="cockpit">
-          <header className={css.cardHead}>
-            <span className={css.cardIcon}><SectionIcon name="cockpit" /></span>
-            <div className={css.cardHeading}>
-              <h3 className={css.cardTitle}>{t('cockpit.visibility.label')}</h3>
-              <p className={css.cardDesc} id={cockpitDescriptionId}>{t('cockpit.visibility.description')}</p>
-            </div>
-          </header>
-          <div className={css.cardBody}>
-            <label className={css.cockpitToggle}>
-              <input
-                type="checkbox"
-                checked={cockpitOn}
-                aria-describedby={cockpitDescriptionId}
-                onChange={event => { cockpit.setVisible(event.target.checked) }}
-              />
-              <span>{t('cockpit.visibility.toggle')}</span>
-            </label>
-          </div>
-        </section>
-      )}
     </div>
   )
 }

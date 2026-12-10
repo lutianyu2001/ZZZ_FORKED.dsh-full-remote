@@ -19,6 +19,8 @@
 .header h2 { margin: 0; font: inherit; font-size: 20px; font-weight: 650; line-height: 1.4; }
 .eyebrow { margin: 0 0 2px; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-secondary); }
 .icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 22px; cursor: pointer; }
+.console { display: flex; flex-direction: column; }
+.listHeading { margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 .connection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 8px; margin-top: 8px; flex: none; }
 .channel { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1.5; }
 .hint { margin: 4px 0 12px; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; flex: none; }
