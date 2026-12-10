@@ -65,10 +65,8 @@ Do not present loopback HTTP timings as mobile page speed, LCP or battery saving
 Keep compression, device-isolated caching, authentication-before-hit and
 stream/absolute-expiry boundaries covered by tests.
 
-For cockpit changes, run the fixture/browser checks in
-[cockpit validation](./docs/cockpit-validation.md). Label retained real-host
-acceptance separately from fresh tests; a fixture is not a live host or physical
-phone. Keep screenshot captions aligned with the implementation they actually show.
+For client UI changes, run the fixture/browser smoke (`pnpm run test:browser`).
+Keep screenshot captions aligned with the implementation they actually show.
 
 ## Commit messages
 

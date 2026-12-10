@@ -18,7 +18,7 @@ The 0.5.0 release adds the selectable cross-session task cockpit and transport
 optimizations without changing the Harness **0.2.1-rc.2** target or introducing
 a second host connection. The cockpit reuses official pending forms and session
 navigation; connected is not proof of synchronization, drafts/locks are page-local,
-and reconnect does not replay writes. See [validation and retained host evidence](./cockpit-validation.md).
+and reconnect does not replay writes.
 
 Eligible HTTP responses negotiate Brotli/gzip; SSE/WebSocket remain streaming and
 uncompressed. The bounded server static cache is device-isolated and only admits
@@ -59,10 +59,10 @@ consequences for this plugin:
 `entry-customization` row (the More menus that pin plugin launchers in the
 sidebars and conversation view), and `uiWorkspace.startSession` now reuses
 the Workspace blank and its unsent draft. The client `connection` handle the
-cockpit reads, the `sessions` / `uiSession` registries, `settings.section`,
-`shell.overlay` and `uiWorkspace.openSession` are unchanged, and this plugin
-registers no launcher, so the new row neither collides with nor needs
-anything from it.
+reverse-proxy page reads, the `sessions` / `uiSession` registries, the
+`sidebar.panellist` and `main` slots and `uiWorkspace.openSession` are
+unchanged, and this plugin registers no launcher, so the new row neither
+collides with nor needs anything from it.
 
 ## Installation order
 

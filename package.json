@@ -42,7 +42,6 @@
     "CONTRIBUTING.md",
     "SECURITY.md",
     "docs/compatibility.md",
-    "docs/cockpit-validation.md",
     "docs/performance-benchmark.md",
     "docs/performance-benchmark.zh.md",
     "docs/benchmarks/v0.5.0/summary.json",
