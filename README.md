@@ -65,9 +65,9 @@ server. The proxy:
   forwarded;
 - forwards HTTP, SSE, and WebSocket traffic; compressible HTTP responses
   negotiate Brotli/gzip when eligible (not SSE or WebSocket);
-- provides a settings page (**Settings → Reverse proxy**) for starting and
-  stopping the proxy, changing the listen address, rotating the token, and
-  managing device sessions.
+- provides a page (the **Reverse proxy** entry in the left sidebar) for
+  starting and stopping the proxy, changing the listen address, rotating the
+  token, and managing device sessions.
 
 Because the rewrite disables Harness's original trust check for remote
 clients, the plugin provides its own access-control layer in its place.
@@ -200,32 +200,14 @@ flowchart LR
 - Settings edits persist when the page is opened through a tunnel hostname
 - Add workspace uses the in-app directory browser; no native dialog
   appears on the host display
-- A minimizable **Task cockpit** appears on phone-width viewports (≤720 CSS px)
-  or remote hostnames. On phones it opens a full-width bottom panel, and while the
-  Harness sidebar is open the entry shrinks to a small corner square (pending count,
-  connection dot in the corner) so it does not cover the sidebar's collapse button;
-  wider remote windows get a compact right-side panel. Colors follow the Harness
-  light/dark theme.
-- **Needs you** lists the highest-priority interaction per session: tool approval,
-  questions, or plan review. Choose any pending item, return to the inbox, or
-  minimize without cancelling. Drafts survive switching/minimizing within the
-  mounted page; reload, unload, or a session-service rebuild clears them.
-- **Sessions** shows official running/unknown state, stopped activity to review,
-  session navigation, and the last session opened during this page lifetime.
-  Unknown is not interpreted as completed; first-load lists are not called empty.
-- Disconnected submissions are disabled. Connection/foreground recovery requests
-  a refresh, but channel connectivity is not proof of session synchronization:
-  the UI labels values as last known. Sent actions stay locked while awaiting
-  registry updates and never replay automatically. If the outcome is uncertain,
-  refresh and review the item or use the original session.
-- Custom answers wrap; Shift+Enter inserts a newline. The cockpit reuses official
-  interactions/navigation, not a second chat client or a public proxy-management
-  API. PWA, background push, reload-persistent drafts and scoped sharing are not
-  included.
-- The launcher is a per-browser preference: Settings → **Reverse proxy** ends
-  with a **Task cockpit launcher** card that hides it for that browser and can
-  show it again later. Hiding it also hides this page's confirmation sheet;
-  approvals still appear in the conversation.
+- The **Reverse proxy** sidebar entry opens a page with two tabs. The **Console**
+  tab shows the connection status, summary counts (pending / running / sessions),
+  and **Needs you** — the interactions waiting on you (a tool approval, a question,
+  or a plan review), one row per session. A row jumps to its session; you answer in
+  the conversation itself, so the console only lists and links. Connectivity is not
+  proof of session synchronization: values are labelled as last known, and a
+  refresh/reconnect control is offered when the channel drops. Colors follow the
+  Harness light/dark theme.
 - Image paste/drop for `deepseek-v4-flash-vision-exp` (and other
   image-capable routes) goes through the same authenticated `/api`
   path. The default body cap is 160 MiB, matching Harness. Raster
@@ -233,9 +215,6 @@ flowchart LR
 - For a phone-friendly layout (full-width session area, directory drawer,
   adapted dialogs), pair it with a mobile-layout plugin such as
   [dsh-web-mobile](https://github.com/mexiaosqwq/dsh-web-mobile)
-
-See [cockpit validation](./docs/cockpit-validation.md) for scope, tested viewports
-and repeatable checks.
 
 ## Prerequisites
 
@@ -301,7 +280,7 @@ allowBuilds:
 ## Usage
 
 1. Open `http://127.0.0.1:3080`.
-2. Open **Settings → Reverse proxy** (last entry in the left navigation).
+2. Open **Reverse proxy** in the left sidebar, then its **Settings** tab.
 3. Press **Start proxy** and copy the local target.
 4. Point a tunnel at the target, or press **Start Cloudflare quick tunnel**
    and scan the generated QR code:
@@ -360,7 +339,7 @@ is running.
 
 ### Language
 
-The plugin panel has a **Language / 语言** selector: **Auto**, **English**, or **中文**. Auto follows the Harness locale when available, otherwise your browser language (English for non-Chinese browsers). An explicit choice is saved per browser and origin and also applies to remote confirmation overlays. Login, approval-wait, and device-home pages continue to follow the browser’s HTTP language header.
+The reverse-proxy page follows the active DeepSeek Harness language and has no language control of its own: switch the language in Harness and the page follows. Login, approval-wait, and device-home pages continue to follow the browser’s HTTP language header.
 
 ## Configuration
 
@@ -506,16 +485,6 @@ one-time invite QR, access token, connected devices with source IPs
 | Login page | Control panel |
 |---|---|
 | ![Mobile login](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-mobile-login.png) | ![Mobile panel](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/preview-mobile-panel.png) |
-
-### Remote confirmation
-
-Use the Task cockpit entry to choose a question, tool approval, or plan
-review across sessions. These captured fixtures show the selectable 0.5.0 cockpit;
-real-host acceptance provenance and limitations are in [cockpit validation](./docs/cockpit-validation.md).
-
-| Task cockpit inbox | Cockpit question form |
-|---|---|
-| ![Task cockpit inbox](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/cockpit-phone-light.png) | ![Cockpit question form](https://raw.githubusercontent.com/lutianyu2001/dsh-full-remote/main/docs/screenshots/cockpit-phone-question.png) |
 
 ### Gate pages
 
