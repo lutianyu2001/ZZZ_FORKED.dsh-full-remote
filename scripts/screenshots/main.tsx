@@ -3,11 +3,9 @@
  * demo API so docs images track the current UI without a running Harness.
  */
 import { createRoot } from 'react-dom/client'
-import type { ComponentProps } from 'react'
 import { RemoteSection } from '../../src/client/RemoteSection.tsx'
-import { CockpitDemo } from './CockpitDemo.tsx'
 import type { Context } from '@deepseek-ai/cordis'
-import { bindTranslate } from '../../src/client/i18n.ts'
+import { bindTranslate, translatorFor, zh, en } from '../../src/client/i18n.ts'
 import { qrToSvg } from '../../src/qr-svg.ts'
 import type { ProxyApi, ProxyStatus, SessionInfo } from '../../src/client/types.ts'
 
@@ -82,36 +80,23 @@ const api: ProxyApi = {
 }
 
 const params = new URLSearchParams(location.search)
-const cockpitDemo = params.get('demo') === 'cockpit'
-const chromeOn = !cockpitDemo && params.get('chrome') !== '0'
-if (cockpitDemo) document.body.dataset.demo = 'cockpit'
+const chromeOn = params.get('chrome') !== '0'
 const theme = params.get('theme')
 if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
 document.body.dataset.chrome = chromeOn ? 'on' : 'off'
 if (params.get('narrow') === '1') document.body.dataset.narrow = 'true'
 
-const translation = bindTranslate({ get: () => undefined } as unknown as Context)
-const language = params.get('lang')
-if (language === 'en' || language === 'zh') translation.language.setPreference(language)
-else if (!localStorage.getItem('dsh-full-remote.language')) translation.language.setPreference('zh')
-document.documentElement.lang = translation.language.getPreference() === 'en' ? 'en' : 'zh-CN'
+// Follow the chosen language through a stand-in locale service, as the host provides at runtime.
+const lang = params.get('lang') === 'en' ? 'en' : 'zh'
+const locale = { register: () => () => {}, bind: () => translatorFor(lang === 'en' ? en : zh) }
+const { t } = bindTranslate({ get: () => locale } as unknown as Context)
+document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN'
 
-const props = {
-  api,
-  t: translation.t,
-  language: translation.language,
-  close: () => undefined,
-  useSessions: () => undefined,
-  useWorkspaces: () => undefined,
-} as unknown as ComponentProps<typeof RemoteSection>
-
-const panel = <RemoteSection {...props} />
+const panel = <RemoteSection api={api} t={t} />
 const root = document.getElementById('app')
 if (root === null) throw new Error('missing #app')
 
-if (cockpitDemo) {
-  createRoot(root).render(<CockpitDemo t={translation.t} language={translation.language} params={params} />)
-} else if (chromeOn) {
+if (chromeOn) {
   createRoot(root).render(
     <div className="settings">
       <nav className="nav">

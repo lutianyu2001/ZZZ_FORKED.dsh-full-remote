@@ -8,7 +8,6 @@
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
-import { runCockpitSmoke } from './cockpit-browser-smoke.mjs'
 
 const require = createRequire(import.meta.url)
 const viteEntry = require.resolve('vite', { paths: [require.resolve('vitest')] })
@@ -39,17 +38,19 @@ try {
   await page.getByText('本机特权通道已打开').waitFor()
   await page.getByRole('button', { name: '生成邀请' }).click()
   await page.getByText(/login\?invite=/).waitFor()
-  await page.getByRole('combobox', { name: /Language/ }).selectOption('en')
-  await page.getByRole('heading', { name: 'Reverse proxy' }).waitFor()
-  await page.reload({ waitUntil: 'networkidle' })
-  await page.getByRole('heading', { name: 'Reverse proxy' }).waitFor()
-  if (await page.getByRole('combobox', { name: /Language/ }).inputValue() !== 'en') {
-    throw new Error('browser smoke: language preference was not persisted')
-  }
   if (errors.length > 0) throw new Error(`browser page errors:\n${errors.join('\n')}`)
-  console.log('browser smoke passed: Chromium rendered, self-check and invite flows completed')
   await page.close()
-  await runCockpitSmoke(browser, 'http://127.0.0.1:4177')
+
+  // The page follows the Harness language; the English dictionary renders too.
+  const enPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })
+  const enErrors = []
+  enPage.on('pageerror', error => enErrors.push(String(error)))
+  await enPage.goto('http://127.0.0.1:4177/?chrome=0&narrow=1&lang=en', { waitUntil: 'networkidle' })
+  await enPage.getByRole('heading', { name: 'Reverse proxy' }).waitFor()
+  if (enErrors.length > 0) throw new Error(`browser page errors:\n${enErrors.join('\n')}`)
+  await enPage.close()
+
+  console.log('browser smoke passed: Chromium rendered, self-check and invite flows completed')
 } finally {
   await browser.close()
   await server.close()
