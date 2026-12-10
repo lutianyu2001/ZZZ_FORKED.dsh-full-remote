@@ -3,6 +3,20 @@
 All notable changes to dsh-full-remote (formerly dsh-reverse-proxy) are
 documented in this file.
 
+## 0.6.2 (2026-12-09)
+
+### Changed
+
+- The reverse proxy now lives in a **Reverse proxy** entry in the left sidebar
+  with two tabs. The **Console** tab shows the connection, summary counts and
+  the interactions waiting on you, each row jumping to its session; the
+  **Settings** tab holds the full configuration. The floating task cockpit, its
+  in-place answering and the launcher card are gone — answering happens in the
+  conversation, and the console only lists and links. Off loopback the Settings
+  tab is read-only and disabled, with a note that it can only be changed locally.
+- Every text follows the active DeepSeek Harness language through the host
+  locale service; the plugin's own language override and selector are removed.
+
 ## 0.6.1 (2026-12-09)
 
 ### Changed
